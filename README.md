@@ -48,17 +48,39 @@ By default only the right mouse button is enabled.
 
 ```sh
 npm install
-npm run lint            # web-ext lint (Firefox validation)
+npm run build           # build dist/chrome and dist/firefox, zipped in web-ext-artifacts/
+npm run lint:firefox    # build for Firefox and run web-ext lint on it
 npm run start:firefox   # run in a temporary Firefox profile
 npm run start:chromium  # run in a temporary Chromium profile
-npm run build           # create a zip in web-ext-artifacts/
 ```
+
+## Building
+
+`manifest.json` in the repository works in both browsers, so the repository can be loaded without a build.
+`npm run build` (or `node scripts/build.js [firefox] [chrome]`) creates a separate package per browser that
+only contains the files and manifest keys that browser needs:
+
+| Target | Folder | Zip | Differences |
+| --- | --- | --- | --- |
+| Chrome / Edge | `dist/chrome` | `web-ext-artifacts/multi_links_plus-<version>.chrome.zip` | `background.service_worker`, no `browser_specific_settings` |
+| Firefox | `dist/firefox` | `web-ext-artifacts/multi_links_plus-<version>.firefox.zip` | `background.scripts`, no `minimum_chrome_version` |
+
+Upload the Chrome zip to the Chrome Web Store / Edge Add-ons and the Firefox zip to addons.mozilla.org.
+
+## Releases
+
+GitHub Actions (`.github/workflows/ci.yml`) lints the Firefox build and builds both zips on every push and
+pull request to `main`. On a push to `main` with a version in `manifest.json` that has no tag yet, it creates
+that tag and a GitHub release with both zips. The release notes come from the section of that version in
+`CHANGELOG.md` (`node scripts/changelog.js <version>`), so add that section before raising the version.
 
 ## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| `manifest.json` | MV3 manifest. Chrome uses `background.service_worker`, Firefox uses `background.scripts`. |
+| `manifest.json` | MV3 manifest for both browsers. Chrome uses `background.service_worker`, Firefox uses `background.scripts`. |
+| `scripts/build.js` | Builds the Chrome and Firefox packages. |
+| `scripts/changelog.js` | Prints the release notes of a version from `CHANGELOG.md`. |
 | `src/shared/settings.js` | Defaults, constants and storage helpers shared by all parts. |
 | `src/background/` | Toolbar button, action context menu, opening tabs/windows, bookmarks and downloads. |
 | `src/content/content.js` | Selection box, link highlighting, operation menu, clipboard and the confirmation dialog. |
@@ -87,8 +109,9 @@ npm run build           # create a zip in web-ext-artifacts/
 - In Chrome, tabs that were open before installing or updating the extension need to be reloaded.
 - In Firefox before version 127, site access ("Access your data for all websites") is not granted at install
   time and has to be allowed in the Extensions menu.
-- `web-ext lint` warns that `background.service_worker` is unsupported; Firefox ignores it and uses
-  `background.scripts` instead, Chrome does the opposite.
+- `web-ext lint` on the repository folder warns that `background.service_worker` is unsupported; Firefox ignores
+  it and uses `background.scripts` instead, Chrome does the opposite. The Firefox build (`npm run lint:firefox`)
+  does not have this warning.
 - Smart selection depends on the markup of the search engines and may need updates when they change it.
 
 ## License

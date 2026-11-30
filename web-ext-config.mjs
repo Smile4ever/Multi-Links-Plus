@@ -4,7 +4,9 @@ export default {
 		"package-lock.json",
 		"web-ext-config.mjs",
 		"README.md",
-		"tests",
+		"CHANGELOG.md",
+		"scripts",
+		"dist",
 		"web-ext-artifacts"
 	]
 };
