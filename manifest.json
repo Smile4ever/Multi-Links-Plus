@@ -1,0 +1,55 @@
+{
+	"manifest_version": 3,
+	"name": "__MSG_extension_name__",
+	"short_name": "Multi Links Plus",
+	"description": "__MSG_extension_description__",
+	"version": "4.0.0",
+	"default_locale": "en",
+	"homepage_url": "https://github.com/Smile4ever/Multi-Links-Plus",
+	"icons": {
+		"16": "icons/icon-16.png",
+		"32": "icons/icon-32.png",
+		"48": "icons/icon-48.png",
+		"128": "icons/icon-128.png"
+	},
+	"action": {
+		"default_title": "__MSG_action_title_on__",
+		"default_icon": {
+			"16": "icons/icon-16.png",
+			"32": "icons/icon-32.png"
+		}
+	},
+	"background": {
+		"service_worker": "src/background/service-worker.js",
+		"scripts": ["src/shared/settings.js", "src/background/background.js"]
+	},
+	"content_scripts": [
+		{
+			"matches": ["<all_urls>"],
+			"js": ["src/shared/settings.js", "src/content/content.js"],
+			"run_at": "document_idle",
+			"all_frames": false
+		}
+	],
+	"options_ui": {
+		"page": "src/options/options.html",
+		"open_in_tab": true
+	},
+	"permissions": [
+		"storage",
+		"bookmarks",
+		"downloads",
+		"contextMenus",
+		"clipboardWrite"
+	],
+	"minimum_chrome_version": "121",
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "multilinksplus@hugsmile.eu",
+			"strict_min_version": "121.0",
+			"data_collection_permissions": {
+				"required": ["none"]
+			}
+		}
+	}
+}

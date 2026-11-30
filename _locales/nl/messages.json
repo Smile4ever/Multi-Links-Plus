@@ -1,0 +1,256 @@
+{
+	"pref_tab_general": {
+		"message": "Algemeen"
+	},
+	"pref_tab_advanced": {
+		"message": "Geavanceerd"
+	},
+	"pref_tab_actions": {
+		"message": "Acties"
+	},
+	"pref_tab_appearance": {
+		"message": "Uiterlijk"
+	},
+	"pref_smart_selection": {
+		"message": "Slimme selectie"
+	},
+	"pref_smart_selection_description": {
+		"message": "Slimme selectie zorgt ervoor dat enkel zoekresultaten in zoekmachines geselecteerd worden"
+	},
+	"pref_open_as_related_tabs": {
+		"message": "Open nieuwe tabbladen naast het huidige tabblad"
+	},
+	"pref_enable_alphanumeric_sorting": {
+		"message": "Alfanumeriek sorteren op URL"
+	},
+	"pref_minimum_text_length": {
+		"message": "Minimum tekstlengte"
+	},
+	"pref_minimum_text_length_description": {
+		"message": "Minimum tekstlengte zorgt ervoor dat links waarvan de tekst korter is dan het ingestelde minimum niet geopend worden."
+	},
+	"pref_key_multiple_selection": {
+		"message": "Toets voor meerdere selecties"
+	},
+	"pref_key_multiple_selection_only": {
+		"message": "Selecteer enkel indien deze toets is ingedrukt"
+	},
+	"pref_max_number_links": {
+		"message": "Maximum aantal links"
+	},
+	"pref_scroll_speed": {
+		"message": "Scrollsnelheid"
+	},
+	"pref_copy_clipboard_always": {
+		"message": "Altijd kopiëren naar klembord"
+	},
+	"pref_copy_urls_titles": {
+		"message": "Kopieer urls met titels"
+	},
+	"pref_copy_urls_only": {
+		"message": "Kopieer enkel urls"
+	},
+	"pref_copy_titles_only": {
+		"message": "Kopieer enkel titels"
+	},
+	"pref_copy_as_html": {
+		"message": "Kopieer als HTML"
+	},
+	"pref_block_same_links": {
+		"message": "Voorkom meerdere keren openen van dezelfde links binnen één selectie"
+	},
+	"pref_reverse_order": {
+		"message": "Links openen in omgekeerde volgorde"
+	},
+	"pref_delay": {
+		"message": "Vertraging bij links openen (seconden)"
+	},
+	"pref_force_context_menu_cancellation": {
+		"message": "Forceer context menu annulering"
+	},
+	"pref_subtab_right": {
+		"message": "Rechtse muisknop"
+	},
+	"pref_subtab_middle": {
+		"message": "Middelste muisknop"
+	},
+	"pref_subtab_left": {
+		"message": "Linkse muisknop"
+	},
+	"pref_noaction": {
+		"message": "Geen actie"
+	},
+	"pref_open_in_tabs": {
+		"message": "Openen in nieuwe tabbladen"
+	},
+	"pref_open_in_tabs_activate": {
+		"message": "Activeer nieuw geopende tabbladen"
+	},
+	"pref_open_in_windows": {
+		"message": "Openen in nieuwe vensters"
+	},
+	"pref_open_in_windows_activate": {
+		"message": "Activeer nieuw geopend venster"
+	},
+	"pref_open_as_tabs_in_window": {
+		"message": "Openen als tabbladen in nieuw venster"
+	},
+	"pref_copy_to_clipboard": {
+		"message": "Kopieer naar klembord"
+	},
+	"pref_add_to_bookmarks": {
+		"message": "Toevoegen aan bladwijzers"
+	},
+	"pref_download_links": {
+		"message": "Links downloaden"
+	},
+	"pref_selection_color": {
+		"message": "Selectiekleur"
+	},
+	"pref_links_color": {
+		"message": "Linkkleur"
+	},
+	"pref_selection_box_width": {
+		"message": "Breedte van selectievak in pixels"
+	},
+	"pref_links_border_width": {
+		"message": "Breedte van linkrand in pixels"
+	},
+	"pref_selection_box_style": {
+		"message": "Stijl van selectievak"
+	},
+	"pref_links_border_style": {
+		"message": "Stijl van linkrand"
+	},
+	"pref_box_style_dotted": {
+		"message": "met puntjes"
+	},
+	"pref_box_style_dashed": {
+		"message": "met streepjes"
+	},
+	"pref_box_style_solid": {
+		"message": "vol"
+	},
+	"pref_button_reset": {
+		"message": "Herstellen naar standaardinstellingen"
+	},
+	"pref_donate": {
+		"message": "Doneren"
+	},
+	"pref_link_instructions": {
+		"message": "Multi Links Plus instructies"
+	},
+	"pref_icon_instructions": {
+		"message": "Instructies"
+	},
+	"pref_icon_tooltip": {
+		"message": "Zet Multi Links Plus aan of uit"
+	},
+	"pref_warning_max_links": {
+		"message": "Het openen van meer dan $NUMBER$ links kan $BROWSERNAME$ extreem traag doen reageren of crashen. Wilt u doorgaan?",
+		"placeholders": {
+			"number": {
+				"content": "$1"
+			},
+			"browsername": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_warning_not_again": {
+		"message": "Toon dit bericht niet opnieuw"
+	},
+	"pref_yes": {
+		"message": "Ja"
+	},
+	"pref_no": {
+		"message": "Nee"
+	},
+	"pref_cancel": {
+		"message": "Annuleren"
+	},
+	"pref_move_selection": {
+		"message": "Selectie verplaatsen"
+	},
+	"pref_preferences_title": {
+		"message": "Multi Links Plus voorkeuren"
+	},
+	"extension_name": {
+		"message": "Multi Links Plus"
+	},
+	"extension_description": {
+		"message": "Open, kopieer, bookmark of download meerdere links tegelijk door er een kader rond te tekenen."
+	},
+	"action_title_on": {
+		"message": "Multi Links Plus is ingeschakeld (klik om uit te schakelen)"
+	},
+	"action_title_off": {
+		"message": "Multi Links Plus is uitgeschakeld (klik om in te schakelen)"
+	},
+	"selection_status": {
+		"message": "$COUNT$ links, $SITES$ sites",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			},
+			"sites": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_max_confirm": {
+		"message": "Om bevestiging vragen wanneer het maximum aantal links overschreden wordt"
+	},
+	"pref_max_action": {
+		"message": "De links toch openen wanneer het maximum overschreden wordt (zonder te vragen)"
+	},
+	"copied_links": {
+		"message": "$COUNT$ links gekopieerd naar het klembord",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"copy_failed": {
+		"message": "De links konden niet naar het klembord gekopieerd worden"
+	},
+	"bookmarked_links": {
+		"message": "$COUNT$ links als bladwijzer opgeslagen in map \"$FOLDER$\"",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			},
+			"folder": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_saved": {
+		"message": "Instellingen opgeslagen"
+	},
+	"pref_download_note": {
+		"message": "Links worden opgeslagen in de standaard downloadmap van de browser."
+	},
+	"pref_platform_note": {
+		"message": "Op macOS en Linux opent het contextmenu zodra de rechtermuisknop ingedrukt wordt, waardoor selecteren met de rechtermuisknop daar niet mogelijk is. Gebruik in dat geval de middelste of linkermuisknop."
+	},
+	"pref_key_shift": {
+		"message": "Shift"
+	},
+	"pref_key_ctrl": {
+		"message": "Ctrl"
+	},
+	"pref_key_alt": {
+		"message": "Alt"
+	},
+	"pref_copy_format": {
+		"message": "Formaat klembord"
+	},
+	"pref_default_action": {
+		"message": "Standaardactie"
+	},
+	"pref_selection_preview": {
+		"message": "Voorbeeld"
+	}
+}

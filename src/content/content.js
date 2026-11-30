@@ -1,0 +1,1109 @@
+/*
+ * Content script: draws the selection box, highlights the links inside it and performs the
+ * selected action. Port of jscode.js / linksmanager.js from the legacy XUL add-on.
+ */
+(function () {
+	"use strict";
+
+	if (window.top !== window || window.__multiLinksPlusLoaded)
+		return;
+	window.__multiLinksPlusLoaded = true;
+
+	const { api, BUTTON_KEYS, OP, COPY, DEFAULTS, applyChanges, msg } = MLP;
+
+	const DRAG_THRESHOLD = 4;
+	const AUTOSCROLL_EDGE = 20;
+	const IGNORED_KEYS = new Set(["End", "Home", "PageDown", "PageUp", " ", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]);
+	const OPENABLE = /^(https?|ftp|file):/i;
+	const EOL = /Win/i.test(navigator.platform) ? "\r\n" : "\n";
+
+	// "Smart selection": when a box contains search results, only the search results are selected.
+	// Selectors need maintenance when search engines change their markup.
+	const SMART_RULES = [
+		{ host: /(^|\.)google\.[a-z.]+$/, path: /^\/search/, selector: "#rso a:has(h3), #search a:has(h3)" },
+		{ host: /(^|\.)bing\.com$/, path: /^\/search/, selector: "#b_results li.b_algo h2 a" },
+		{ host: /(^|\.)search\.yahoo\.com$/, path: /^\/search/, selector: "#web h3 a, #web .compTitle a" },
+		{ host: /(^|\.)duckduckgo\.com$/, path: /^\//, selector: "a[data-testid='result-title-a']" }
+	];
+
+	let settings = { ...DEFAULTS };
+	MLP.loadSettings().then(s => { settings = s; });
+	api.storage.onChanged.addListener((changes, area) => {
+		if (area === "sync")
+			applyChanges(settings, changes);
+	});
+
+	const state = {
+		phase: "idle", // idle | drawing | between | menu | moveReady | moving
+		button: null,
+		key: null,
+		links: null,
+		committed: new Set(),
+		selected: new Set(),
+		start: null,
+		rect: null,
+		lastClient: null,
+		dragged: false,
+		boxes: 0,
+		moveOrigin: null,
+		moveRect: null,
+		suppressContextMenu: false,
+		suppressClick: false
+	};
+
+	// ---------------------------------------------------------------------------------------------
+	// Helpers
+	// ---------------------------------------------------------------------------------------------
+
+	function docPoint(clientX, clientY) {
+		return { x: clientX + window.scrollX, y: clientY + window.scrollY };
+	}
+
+	function docSize() {
+		const el = document.documentElement;
+		return { width: el.scrollWidth, height: el.scrollHeight };
+	}
+
+	function normalizeRect(a, b) {
+		const size = docSize();
+		const clamp = (v, max) => Math.max(0, Math.min(v, max));
+		return {
+			left: clamp(Math.min(a.x, b.x), size.width),
+			top: clamp(Math.min(a.y, b.y), size.height),
+			right: clamp(Math.max(a.x, b.x), size.width),
+			bottom: clamp(Math.max(a.y, b.y), size.height)
+		};
+	}
+
+	function intersects(a, b) {
+		return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+	}
+
+	function intersect(a, b) {
+		return {
+			left: Math.max(a.left, b.left),
+			top: Math.max(a.top, b.top),
+			right: Math.min(a.right, b.right),
+			bottom: Math.min(a.bottom, b.bottom)
+		};
+	}
+
+	function isEmpty(r) {
+		return r.right <= r.left || r.bottom <= r.top;
+	}
+
+	function isMultiKey(e) {
+		switch (settings.multiKey) {
+			case "ctrl": return e.ctrlKey || e.metaKey;
+			case "alt": return e.altKey;
+			default: return e.shiftKey;
+		}
+	}
+
+	function isMultiKeyEvent(e) {
+		switch (settings.multiKey) {
+			case "ctrl": return e.key === "Control" || e.key === "Meta";
+			case "alt": return e.key === "Alt";
+			default: return e.key === "Shift";
+		}
+	}
+
+	function isEditable(target) {
+		if (!(target instanceof Element))
+			return false;
+		return target.isContentEditable || !!target.closest("input, textarea, select");
+	}
+
+	function isOwnUi(e) {
+		return !!overlay.host && e.composedPath().includes(overlay.host);
+	}
+
+	function browserName() {
+		const ua = navigator.userAgent;
+		if (/Firefox\//.test(ua)) return "Firefox";
+		if (/Edg\//.test(ua)) return "Microsoft Edge";
+		if (/OPR\//.test(ua)) return "Opera";
+		return "Chrome";
+	}
+
+	function hostOf(url) {
+		try {
+			return new URL(url).hostname.replace(/^www\./, "");
+		} catch {
+			return "";
+		}
+	}
+
+	function send(message) {
+		return api.runtime.sendMessage(message).catch(err => ({ ok: false, error: String(err) }));
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Link collection
+	// ---------------------------------------------------------------------------------------------
+
+	function linkText(a) {
+		let text = (a.textContent || "").replace(/\s+/g, " ").trim();
+		if (!text)
+			text = (a.getAttribute("title") || a.querySelector("img[alt]")?.alt || "").trim();
+		return text;
+	}
+
+	function linkHref(a) {
+		if (typeof a.href === "string")
+			return a.href;
+		try {
+			return new URL(a.getAttribute("href"), a.ownerDocument.baseURI).href;
+		} catch {
+			return null;
+		}
+	}
+
+	function smartSet(doc) {
+		const loc = doc.location;
+		const rule = SMART_RULES.find(r => r.host.test(loc.hostname) && r.path.test(loc.pathname));
+		if (!rule)
+			return null;
+		try {
+			return new Set(doc.querySelectorAll(rule.selector));
+		} catch {
+			return null;
+		}
+	}
+
+	// Returns the visible area of an element, taking clipping (overflow) ancestors into account.
+	function clipRectFor(el, frameClip, cache) {
+		const parent = el.parentElement;
+		const doc = el.ownerDocument;
+		if (!parent || parent === doc.documentElement || parent === doc.body)
+			return frameClip;
+		if (cache.has(parent))
+			return cache.get(parent);
+
+		let clip = clipRectFor(parent, frameClip, cache);
+		const style = doc.defaultView.getComputedStyle(parent);
+		if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+			const r = parent.getBoundingClientRect();
+			clip = intersect(clip, { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+		}
+		cache.set(parent, clip);
+		return clip;
+	}
+
+	function measureLink(a, offset, frameClip, cache) {
+		if (a.checkVisibility && !a.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true }))
+			return null;
+
+		let rects = Array.from(a.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+		if (!rects.length) {
+			// Links wrapping block or floated content can report empty boxes; use their descendants instead.
+			for (const child of a.querySelectorAll("*")) {
+				const r = child.getBoundingClientRect();
+				if (r.width > 0 && r.height > 0)
+					rects.push(r);
+				if (rects.length >= 8)
+					break;
+			}
+		}
+		if (!rects.length)
+			return null;
+
+		const clip = clipRectFor(a, frameClip, cache);
+		const boxes = [];
+		for (const r of rects) {
+			const visible = intersect({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }, clip);
+			if (!isEmpty(visible)) {
+				boxes.push({
+					left: visible.left + offset.x,
+					top: visible.top + offset.y,
+					right: visible.right + offset.x,
+					bottom: visible.bottom + offset.y
+				});
+			}
+		}
+		return boxes.length ? boxes : null;
+	}
+
+	// offset: document coordinates of the viewport origin of doc; frameClip: visible area in doc's viewport coordinates.
+	function collectFromDocument(doc, offset, frameClip, out) {
+		const win = doc.defaultView;
+		const smart = settings.smartSelection ? smartSet(doc) : null;
+		const cache = new Map();
+
+		for (const a of doc.querySelectorAll("a[href]")) {
+			const href = linkHref(a);
+			if (!href || /^javascript:/i.test(href))
+				continue;
+			const rects = measureLink(a, offset, frameClip, cache);
+			if (!rects)
+				continue;
+			const box = rects.reduce((u, r) => ({
+				left: Math.min(u.left, r.left),
+				top: Math.min(u.top, r.top),
+				right: Math.max(u.right, r.right),
+				bottom: Math.max(u.bottom, r.bottom)
+			}));
+			out.push({ href, text: linkText(a), rects, box, smart: !!smart?.has(a) });
+		}
+
+		// Same-origin frames only; cross-origin frames are not accessible from here.
+		for (const frame of doc.querySelectorAll("iframe, frame")) {
+			let sub = null;
+			try {
+				sub = frame.contentDocument;
+			} catch {
+				// cross-origin
+			}
+			if (!sub || !sub.documentElement)
+				continue;
+
+			const r = frame.getBoundingClientRect();
+			const style = win.getComputedStyle(frame);
+			const left = r.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+			const top = r.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+			const frameView = intersect(frameClip, {
+				left,
+				top,
+				right: r.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+				bottom: r.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom)
+			});
+			if (isEmpty(frameView))
+				continue;
+
+			const subClip = {
+				left: frameView.left - left,
+				top: frameView.top - top,
+				right: frameView.right - left,
+				bottom: frameView.bottom - top
+			};
+			collectFromDocument(sub, { x: offset.x + left, y: offset.y + top }, subClip, out);
+		}
+	}
+
+	function collectLinks() {
+		const links = [];
+		const viewport = { left: 0, top: 0, right: Infinity, bottom: Infinity };
+		collectFromDocument(document, { x: window.scrollX, y: window.scrollY }, viewport, links);
+		return links;
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Selection model
+	// ---------------------------------------------------------------------------------------------
+
+	// Links inside the current box toggle their state relative to earlier boxes (multi-selection),
+	// so drawing over already selected links deselects them.
+	function computeSelection() {
+		let result = new Set(state.committed);
+		if (state.rect && state.links) {
+			state.links.forEach((link, i) => {
+				if (intersects(link.box, state.rect) && link.rects.some(r => intersects(r, state.rect))) {
+					if (result.has(i))
+						result.delete(i);
+					else
+						result.add(i);
+				}
+			});
+		}
+		if (settings.smartSelection && [...result].some(i => state.links[i].smart))
+			result = new Set([...result].filter(i => state.links[i].smart));
+		return result;
+	}
+
+	function currentRect() {
+		if (state.phase === "moving" || state.phase === "moveReady")
+			return state.rect;
+		const p = docPoint(state.lastClient.x, state.lastClient.y);
+		return normalizeRect(state.start, p);
+	}
+
+	let renderPending = false;
+	function scheduleRender() {
+		if (renderPending)
+			return;
+		renderPending = true;
+		requestAnimationFrame(() => {
+			renderPending = false;
+			if (state.phase === "idle")
+				return;
+			if (state.phase === "drawing" && state.dragged)
+				state.rect = currentRect();
+			state.selected = computeSelection();
+			overlay.render();
+		});
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Overlay (shadow DOM)
+	// ---------------------------------------------------------------------------------------------
+
+	const OVERLAY_CSS = `
+		:host { all: initial; }
+		.layer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+		.selection, .mark { position: absolute; box-sizing: border-box; pointer-events: none; }
+		.selection.movable { pointer-events: auto; cursor: move; }
+		.label {
+			position: absolute; right: 0; bottom: 0; padding: 2px 6px; white-space: nowrap;
+			font: 11px/1.4 system-ui, sans-serif; color: #1a7f37; background: #fff;
+			border-radius: 3px 0 0 0; box-shadow: 0 0 2px rgba(0,0,0,.4);
+		}
+		.menu, .dialog, .toast {
+			position: fixed; pointer-events: auto; font: 13px/1.4 system-ui, sans-serif; color: #1f2328;
+			background: #fff; border: 1px solid #d0d7de; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.2);
+		}
+		.menu { min-width: 220px; padding: 4px 0; }
+		.item { position: relative; padding: 5px 24px 5px 14px; cursor: default; user-select: none; }
+		.item:hover, .item.open { background: #0969da; color: #fff; }
+		.item.disabled { color: #8c959f; background: none; }
+		.item.has-sub::after { content: "\\25B8"; position: absolute; right: 10px; }
+		.sub { display: none; position: absolute; left: 100%; top: -5px; }
+		.item.has-sub:hover > .sub, .item.has-sub.open > .sub { display: block; color: #1f2328; }
+		.separator { height: 1px; margin: 4px 0; background: #d0d7de; }
+		.backdrop { position: fixed; inset: 0; pointer-events: auto; background: rgba(0,0,0,.25); }
+		.dialog { left: 50%; top: 30%; transform: translate(-50%, -50%); width: 380px; padding: 16px; }
+		.dialog p { margin: 0 0 12px; }
+		.dialog label { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; }
+		.dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; }
+		.dialog button { font: inherit; padding: 4px 16px; }
+		.toast { left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; }
+	`;
+
+	const overlay = {
+		host: null,
+		root: null,
+		layer: null,
+		selection: null,
+		label: null,
+		marks: new Map(),
+		menu: null,
+
+		ensure() {
+			if (!this.host) {
+				const host = document.createElement("multi-links-plus");
+				host.style.cssText = "all: initial !important; position: fixed !important; inset: 0 !important; " +
+					"overflow: hidden !important; pointer-events: none !important; z-index: 2147483647 !important;";
+				this.root = host.attachShadow({ mode: "closed" });
+				const style = document.createElement("style");
+				style.textContent = OVERLAY_CSS;
+				this.root.appendChild(style);
+				this.layer = this.el("div", "layer");
+				this.layer.style.position = "absolute";
+				this.root.appendChild(this.layer);
+				this.host = host;
+			}
+			if (!this.host.isConnected)
+				document.documentElement.appendChild(this.host);
+			this.syncScroll();
+		},
+
+		el(tag, className) {
+			const e = document.createElement(tag);
+			if (className)
+				e.className = className;
+			return e;
+		},
+
+		syncScroll() {
+			if (this.layer)
+				this.layer.style.transform = `translate(${-window.scrollX}px, ${-window.scrollY}px)`;
+		},
+
+		appearance() {
+			const k = state.key;
+			return {
+				selection: `${settings["selectionWidth" + k]}px ${settings["selectionStyle" + k]} ${settings["selectionColor" + k]}`,
+				link: `${settings["linksWidth" + k]}px ${settings["linksStyle" + k]} ${settings["linksColor" + k]}`
+			};
+		},
+
+		render() {
+			this.ensure();
+			const look = this.appearance();
+
+			if (state.rect) {
+				if (!this.selection) {
+					this.selection = this.el("div", "selection");
+					this.label = this.el("div", "label");
+					this.selection.appendChild(this.label);
+					this.layer.appendChild(this.selection);
+				}
+				const r = state.rect;
+				Object.assign(this.selection.style, {
+					position: "absolute",
+					left: r.left + "px",
+					top: r.top + "px",
+					width: (r.right - r.left) + "px",
+					height: (r.bottom - r.top) + "px",
+					outline: look.selection
+				});
+				this.selection.classList.toggle("movable", state.phase === "moveReady");
+				const sites = new Set([...state.selected].map(i => hostOf(state.links[i].href))).size;
+				this.label.textContent = msg("selection_status", [String(state.selected.size), String(sites)]);
+			} else if (this.selection) {
+				this.selection.remove();
+				this.selection = this.label = null;
+			}
+
+			for (const [i, mark] of this.marks) {
+				if (!state.selected.has(i)) {
+					mark.remove();
+					this.marks.delete(i);
+				}
+			}
+			for (const i of state.selected) {
+				if (this.marks.has(i))
+					continue;
+				const b = state.links[i].box;
+				const mark = this.el("div", "mark");
+				Object.assign(mark.style, {
+					position: "absolute",
+					left: b.left + "px",
+					top: b.top + "px",
+					width: (b.right - b.left) + "px",
+					height: (b.bottom - b.top) + "px",
+					outline: look.link
+				});
+				this.layer.appendChild(mark);
+				this.marks.set(i, mark);
+			}
+		},
+
+		clear() {
+			this.closeMenu();
+			this.selection?.remove();
+			this.selection = this.label = null;
+			for (const mark of this.marks.values())
+				mark.remove();
+			this.marks.clear();
+			if (this.host && !this.root.querySelector(".dialog, .toast"))
+				this.host.remove();
+		},
+
+		openMenu(x, y) {
+			this.ensure();
+			this.closeMenu();
+			const menu = this.el("div", "menu");
+			const item = (label, onClick, disabled) => {
+				const it = this.el("div", "item" + (disabled ? " disabled" : ""));
+				it.textContent = label;
+				if (!disabled) {
+					it.addEventListener("click", e => {
+						e.stopPropagation();
+						onClick();
+					});
+				}
+				return it;
+			};
+
+			menu.append(
+				item(msg("pref_open_in_tabs"), () => chooseOperation(OP.TABS)),
+				item(msg("pref_open_in_windows"), () => chooseOperation(OP.WINDOWS)),
+				item(msg("pref_open_as_tabs_in_window"), () => chooseOperation(OP.TABS_IN_WINDOW))
+			);
+
+			const copy = this.el("div", "item has-sub");
+			copy.textContent = msg("pref_copy_to_clipboard");
+			copy.addEventListener("click", e => {
+				if (e.target === copy)
+					copy.classList.toggle("open");
+			});
+			const sub = this.el("div", "menu sub");
+			sub.style.position = "absolute";
+			sub.append(
+				item(msg("pref_copy_urls_titles"), () => chooseOperation(OP.COPY, COPY.URLS_TITLES)),
+				item(msg("pref_copy_urls_only"), () => chooseOperation(OP.COPY, COPY.URLS)),
+				item(msg("pref_copy_titles_only"), () => chooseOperation(OP.COPY, COPY.TITLES)),
+				item(msg("pref_copy_as_html"), () => chooseOperation(OP.COPY, COPY.HTML))
+			);
+			copy.appendChild(sub);
+
+			const canMove = state.committed.size === 0 && state.boxes <= 1;
+			menu.append(
+				copy,
+				item(msg("pref_add_to_bookmarks"), () => chooseOperation(OP.BOOKMARKS)),
+				item(msg("pref_download_links"), () => chooseOperation(OP.DOWNLOAD)),
+				this.el("div", "separator"),
+				item(msg("pref_move_selection"), startMoveSelection, !canMove),
+				item(msg("pref_cancel"), cancel)
+			);
+
+			menu.style.position = "fixed";
+			this.root.appendChild(menu);
+			// Offset from the cursor so releasing the button that opened the menu does not hit an item.
+			const w = menu.offsetWidth, h = menu.offsetHeight;
+			const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+			menu.style.left = Math.max(0, Math.min(x + 2, vw - w - 2)) + "px";
+			menu.style.top = Math.max(0, Math.min(y + 2, vh - h - 2)) + "px";
+			this.menu = menu;
+		},
+
+		closeMenu() {
+			this.menu?.remove();
+			this.menu = null;
+		},
+
+		confirm(text, checkboxLabel) {
+			this.ensure();
+			return new Promise(resolve => {
+				const backdrop = this.el("div", "backdrop");
+				const dialog = this.el("div", "dialog");
+				dialog.setAttribute("role", "dialog");
+				const p = this.el("p");
+				p.textContent = text;
+				const label = this.el("label");
+				const checkbox = this.el("input");
+				checkbox.type = "checkbox";
+				label.append(checkbox, document.createTextNode(checkboxLabel));
+				const buttons = this.el("div", "buttons");
+				const yes = this.el("button");
+				yes.textContent = msg("pref_yes");
+				const no = this.el("button");
+				no.textContent = msg("pref_no");
+				buttons.append(yes, no);
+				dialog.append(p, label, buttons);
+				this.root.append(backdrop, dialog);
+
+				const done = confirmed => {
+					backdrop.remove();
+					dialog.remove();
+					dialog.removeEventListener("keydown", onKey, true);
+					if (!this.root.querySelector(".toast") && state.phase === "idle")
+						this.host.remove();
+					resolve({ confirmed, dontAskAgain: checkbox.checked });
+				};
+				const onKey = e => {
+					e.stopPropagation();
+					if (e.key === "Escape")
+						done(false);
+				};
+				yes.addEventListener("click", () => done(true));
+				no.addEventListener("click", () => done(false));
+				backdrop.addEventListener("click", () => done(false));
+				dialog.addEventListener("keydown", onKey, true);
+				yes.focus();
+			});
+		},
+
+		toast(text) {
+			this.ensure();
+			const t = this.el("div", "toast");
+			t.textContent = text;
+			t.style.position = "fixed";
+			this.root.appendChild(t);
+			setTimeout(() => {
+				t.remove();
+				if (state.phase === "idle" && !this.root.querySelector(".dialog, .toast"))
+					this.host.remove();
+			}, 2000);
+		}
+	};
+
+	// ---------------------------------------------------------------------------------------------
+	// Selection lifecycle
+	// ---------------------------------------------------------------------------------------------
+
+	function beginBox(e) {
+		state.phase = "drawing";
+		state.button = e.button;
+		state.key = BUTTON_KEYS[e.button];
+		state.start = docPoint(e.clientX, e.clientY);
+		state.lastClient = { x: e.clientX, y: e.clientY };
+		state.rect = null;
+		state.dragged = false;
+		state.boxes++;
+	}
+
+	function reset() {
+		stopAutoScroll();
+		overlay.clear();
+		Object.assign(state, {
+			phase: "idle",
+			button: null,
+			key: null,
+			links: null,
+			committed: new Set(),
+			selected: new Set(),
+			start: null,
+			rect: null,
+			lastClient: null,
+			dragged: false,
+			boxes: 0,
+			moveOrigin: null,
+			moveRect: null
+		});
+	}
+
+	function cancel() {
+		reset();
+	}
+
+	function finish(op, copyFormat) {
+		const indices = [...computeSelection()].sort((a, b) => a - b);
+		const links = indices.map(i => state.links[i]);
+		const key = state.key;
+		reset();
+		if (links.length)
+			manageLinks(links, key, op, copyFormat);
+	}
+
+	function endBox(e) {
+		stopAutoScroll();
+		if (state.dragged || state.phase === "moving") {
+			state.suppressClick = true;
+			if (state.button === 2)
+				state.suppressContextMenu = true;
+		}
+
+		if (state.phase === "drawing" && !state.dragged && state.committed.size === 0) {
+			reset();
+			return;
+		}
+
+		if (state.phase === "drawing" && state.dragged)
+			state.rect = currentRect();
+
+		if (isMultiKey(e)) {
+			state.committed = computeSelection();
+			state.rect = null;
+			state.phase = "between";
+			state.selected = state.committed;
+			overlay.render();
+		} else {
+			finish();
+		}
+	}
+
+	function chooseOperation(op, copyFormat) {
+		finish(op, copyFormat);
+	}
+
+	function startMoveSelection() {
+		overlay.closeMenu();
+		state.phase = "moveReady";
+		overlay.render();
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Auto-scroll while drawing near the edge of the viewport
+	// ---------------------------------------------------------------------------------------------
+
+	let scrollFrame = null;
+	let scrollDir = { x: 0, y: 0 };
+
+	function updateAutoScroll() {
+		const { x, y } = state.lastClient;
+		const vw = document.documentElement.clientWidth;
+		const vh = document.documentElement.clientHeight;
+		scrollDir = {
+			x: x < AUTOSCROLL_EDGE ? -1 : x > vw - AUTOSCROLL_EDGE ? 1 : 0,
+			y: y < AUTOSCROLL_EDGE ? -1 : y > vh - AUTOSCROLL_EDGE ? 1 : 0
+		};
+		if (scrollDir.x || scrollDir.y) {
+			if (scrollFrame === null)
+				scrollFrame = requestAnimationFrame(autoScrollStep);
+		} else {
+			stopAutoScroll();
+		}
+	}
+
+	function autoScrollStep() {
+		scrollFrame = null;
+		if (state.phase !== "drawing" || !(scrollDir.x || scrollDir.y))
+			return;
+		const step = Math.max(1, settings.scrollSpeed) * 2;
+		window.scrollBy(scrollDir.x * step, scrollDir.y * step);
+		scheduleRender();
+		scrollFrame = requestAnimationFrame(autoScrollStep);
+	}
+
+	function stopAutoScroll() {
+		if (scrollFrame !== null)
+			cancelAnimationFrame(scrollFrame);
+		scrollFrame = null;
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Operations (port of ManageLinks)
+	// ---------------------------------------------------------------------------------------------
+
+	function sortAlphaNum(a, b) {
+		const aInt = parseInt(a.href, 10);
+		const bInt = parseInt(b.href, 10);
+		if (isNaN(aInt) && isNaN(bInt)) {
+			const aA = a.href.replace(/[^a-zA-Z]/g, "");
+			const bA = b.href.replace(/[^a-zA-Z]/g, "");
+			if (aA === bA) {
+				const aN = parseInt(a.href.replace(/[^0-9]/g, ""), 10);
+				const bN = parseInt(b.href.replace(/[^0-9]/g, ""), 10);
+				return aN === bN ? 0 : aN > bN ? 1 : -1;
+			}
+			return aA > bA ? 1 : -1;
+		}
+		if (isNaN(aInt))
+			return 1;
+		if (isNaN(bInt))
+			return -1;
+		return aInt > bInt ? 1 : -1;
+	}
+
+	function formatLinks(items, format) {
+		const escapeAttr = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+		const escapeText = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+		return items.map(l => {
+			switch (format) {
+				case COPY.URLS: return l.href;
+				case COPY.TITLES: return l.text;
+				case COPY.HTML: return `<a href="${escapeAttr(l.href)}">${escapeText(l.text)}</a>`;
+				default: return `${l.text}\t${l.href}`;
+			}
+		}).join(EOL);
+	}
+
+	async function writeClipboard(text) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {
+			// Fallback for pages that block the async clipboard API or when user activation expired.
+			const onCopy = e => {
+				e.preventDefault();
+				e.clipboardData.setData("text/plain", text);
+			};
+			document.addEventListener("copy", onCopy, true);
+			try {
+				return document.execCommand("copy");
+			} finally {
+				document.removeEventListener("copy", onCopy, true);
+			}
+		}
+	}
+
+	async function copyLinks(items, format) {
+		const ok = await writeClipboard(formatLinks(items, format));
+		overlay.toast(ok ? msg("copied_links", [String(items.length)]) : msg("copy_failed"));
+	}
+
+	async function manageLinks(links, key, op, copyFormat) {
+		let items = links.map(l => ({ href: l.href, text: l.text }));
+
+		if (settings.blockSameLinks) {
+			const seen = new Set();
+			items = items.filter(l => {
+				const norm = l.href.replace(/\/$/, "");
+				if (seen.has(norm))
+					return false;
+				seen.add(norm);
+				return true;
+			});
+		}
+
+		if (settings.alphanumericSorting)
+			items.sort(sortAlphaNum);
+
+		if (settings.minimumTextLength)
+			items = items.filter(l => l.text.length >= settings.minimumTextLengthValue);
+
+		if (!items.length)
+			return;
+
+		op = op ?? settings["operation" + key];
+
+		if (items.length > settings.maxLinks && op !== OP.COPY && op !== OP.BOOKMARKS) {
+			if (settings.maxConfirm) {
+				const text = msg("pref_warning_max_links", [String(settings.maxLinks), browserName()]);
+				const answer = await overlay.confirm(text, msg("pref_warning_not_again"));
+				const values = { maxAction: answer.confirmed };
+				if (answer.dontAskAgain)
+					values.maxConfirm = false;
+				await MLP.saveSettings(values);
+				if (!answer.confirmed)
+					return;
+			} else if (!settings.maxAction) {
+				return;
+			}
+		}
+
+		if (settings.alwaysCopy && op !== OP.COPY)
+			await copyLinks(items, settings.alwaysCopyFormat);
+
+		if (settings.reverseOrder)
+			items.reverse();
+
+		const openable = items.filter(l => OPENABLE.test(l.href));
+		const urls = openable.map(l => l.href);
+
+		switch (op) {
+			case OP.TABS:
+				if (urls.length) {
+					await send({
+						type: "open-tabs",
+						urls,
+						active: settings["activateNewTab" + key],
+						related: settings.openAsRelatedTabs,
+						delay: Number(settings.delay) || 0
+					});
+				}
+				break;
+			case OP.WINDOWS:
+				if (urls.length) {
+					await send({
+						type: "open-windows",
+						urls,
+						active: settings["activateNewWindow" + key],
+						delay: Number(settings.delay) || 0
+					});
+				}
+				break;
+			case OP.TABS_IN_WINDOW:
+				if (urls.length)
+					await send({ type: "open-tabs-in-window", urls, delay: Number(settings.delay) || 0 });
+				break;
+			case OP.COPY:
+				await copyLinks(items, copyFormat ?? settings["copyFormat" + key]);
+				break;
+			case OP.BOOKMARKS: {
+				if (!openable.length)
+					break;
+				const folderTitle = document.title.trim() || location.hostname;
+				const res = await send({
+					type: "bookmark",
+					folderTitle,
+					links: openable.map(l => ({ url: l.href, title: l.text }))
+				});
+				if (res?.ok)
+					overlay.toast(msg("bookmarked_links", [String(res.count), res.folder]));
+				break;
+			}
+			case OP.DOWNLOAD:
+				if (urls.length)
+					await send({ type: "download", urls });
+				break;
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Event handlers
+	// ---------------------------------------------------------------------------------------------
+
+	function onMouseDown(e) {
+		if (!e.isTrusted)
+			return;
+		state.suppressContextMenu = false;
+		state.suppressClick = false;
+
+		if (state.phase === "moveReady") {
+			const p = docPoint(e.clientX, e.clientY);
+			const r = state.rect;
+			if (e.button === 0 && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) {
+				e.preventDefault();
+				e.stopPropagation();
+				state.phase = "moving";
+				state.button = 0;
+				state.moveOrigin = p;
+				state.moveRect = { ...r };
+			} else {
+				cancel();
+			}
+			return;
+		}
+
+		if (isOwnUi(e))
+			return;
+
+		if (state.phase === "menu") {
+			// Clicking outside the menu dismisses it, like a native popup.
+			e.preventDefault();
+			e.stopPropagation();
+			state.suppressClick = true;
+			if (e.button === 2)
+				state.suppressContextMenu = true;
+			cancel();
+			return;
+		}
+
+		if (state.phase === "drawing") {
+			if (e.button !== state.button) {
+				// Another mouse button while drawing opens the operation menu.
+				e.preventDefault();
+				e.stopPropagation();
+				stopAutoScroll();
+				state.suppressClick = true;
+				if (state.dragged) {
+					state.rect = currentRect();
+					state.selected = computeSelection();
+					state.phase = "menu";
+					overlay.render();
+					overlay.openMenu(e.clientX, e.clientY);
+				} else {
+					reset();
+				}
+			}
+			return;
+		}
+
+		if (state.phase === "between") {
+			if (e.button !== state.button) {
+				e.preventDefault();
+				e.stopPropagation();
+				state.suppressClick = true;
+				state.phase = "menu";
+				overlay.openMenu(e.clientX, e.clientY);
+				return;
+			}
+			if (e.button === 1)
+				e.preventDefault();
+			beginBox(e);
+			return;
+		}
+
+		// Idle: decide whether to start a new selection.
+		if (!settings.activated)
+			return;
+		const key = BUTTON_KEYS[e.button];
+		if (!key || Number(settings["operation" + key]) === OP.NONE)
+			return;
+		if (settings.selectOnlyWithMultiKey && !isMultiKey(e))
+			return;
+		if (!(document.documentElement instanceof HTMLHtmlElement) || !document.body)
+			return;
+		if (isEditable(e.target))
+			return;
+		if (settings.forceContextMenuCancellation && e.target instanceof Element && e.target.closest("a, h1"))
+			return;
+		// Ignore clicks on the window scrollbars.
+		if (e.clientX >= document.documentElement.clientWidth || e.clientY >= document.documentElement.clientHeight)
+			return;
+
+		if (e.button === 1)
+			e.preventDefault(); // prevents autoscroll
+		beginBox(e);
+	}
+
+	function onMouseMove(e) {
+		if (state.phase === "drawing") {
+			// The button was released outside the window.
+			const mask = { 0: 1, 1: 4, 2: 2 }[state.button];
+			if (!(e.buttons & mask)) {
+				endBox(e);
+				return;
+			}
+
+			state.lastClient = { x: e.clientX, y: e.clientY };
+			if (!state.dragged) {
+				const p = docPoint(e.clientX, e.clientY);
+				if (Math.hypot(p.x - state.start.x, p.y - state.start.y) < DRAG_THRESHOLD)
+					return;
+				state.dragged = true;
+				if (!state.links) {
+					state.links = collectLinks();
+					if (!state.links.length) {
+						reset();
+						return;
+					}
+				}
+				getSelection()?.removeAllRanges();
+			}
+			scheduleRender();
+			updateAutoScroll();
+		} else if (state.phase === "moving") {
+			const p = docPoint(e.clientX, e.clientY);
+			const size = docSize();
+			const r = state.moveRect;
+			const w = r.right - r.left, h = r.bottom - r.top;
+			const left = Math.max(0, Math.min(r.left + p.x - state.moveOrigin.x, size.width - w));
+			const top = Math.max(0, Math.min(r.top + p.y - state.moveOrigin.y, size.height - h));
+			state.rect = { left, top, right: left + w, bottom: top + h };
+			scheduleRender();
+		}
+	}
+
+	function onMouseUp(e) {
+		if (!e.isTrusted)
+			return;
+		if (state.phase === "drawing" && e.button === state.button) {
+			endBox(e);
+		} else if (state.phase === "moving" && e.button === 0) {
+			e.preventDefault();
+			endBox(e);
+		}
+	}
+
+	function onContextMenu(e) {
+		if (state.suppressContextMenu || state.phase === "menu" || state.phase === "moveReady" ||
+			state.phase === "moving" || state.phase === "between" || (state.phase === "drawing" && state.dragged)) {
+			e.preventDefault();
+			e.stopPropagation();
+			state.suppressContextMenu = false;
+			return;
+		}
+		// On macOS and Linux the context menu opens on mousedown; give up the selection so it works normally.
+		if (state.phase === "drawing" && state.button === 2)
+			reset();
+	}
+
+	function onClick(e) {
+		if (state.suppressClick && !isOwnUi(e)) {
+			e.preventDefault();
+			e.stopPropagation();
+			e.stopImmediatePropagation();
+			if (e.type === "click" || e.type === "auxclick")
+				state.suppressClick = false;
+		}
+	}
+
+	function onKeyDown(e) {
+		if (state.phase === "idle")
+			return;
+		if (e.key === "Escape") {
+			e.preventDefault();
+			e.stopPropagation();
+			cancel();
+			return;
+		}
+		if (isMultiKeyEvent(e) || IGNORED_KEYS.has(e.key) || state.phase === "menu")
+			return;
+		cancel();
+	}
+
+	function onKeyUp(e) {
+		if (state.phase === "between" && isMultiKeyEvent(e))
+			finish();
+	}
+
+	function onSelectStart(e) {
+		if (state.phase === "drawing" || state.phase === "moving")
+			e.preventDefault();
+	}
+
+	function onDragStart(e) {
+		if (state.phase !== "idle")
+			e.preventDefault();
+	}
+
+	function onScroll() {
+		if (state.phase !== "idle") {
+			overlay.syncScroll();
+			if (state.phase === "drawing")
+				scheduleRender();
+		}
+	}
+
+	function onBlur() {
+		if (state.phase === "drawing" || state.phase === "moving" || state.phase === "between")
+			cancel();
+	}
+
+	const opts = { capture: true };
+	window.addEventListener("mousedown", onMouseDown, opts);
+	window.addEventListener("mousemove", onMouseMove, opts);
+	window.addEventListener("mouseup", onMouseUp, opts);
+	window.addEventListener("contextmenu", onContextMenu, opts);
+	window.addEventListener("click", onClick, opts);
+	window.addEventListener("auxclick", onClick, opts);
+	window.addEventListener("keydown", onKeyDown, opts);
+	window.addEventListener("keyup", onKeyUp, opts);
+	window.addEventListener("selectstart", onSelectStart, opts);
+	window.addEventListener("dragstart", onDragStart, opts);
+	window.addEventListener("scroll", onScroll, { passive: true });
+	window.addEventListener("blur", onBlur);
+})();

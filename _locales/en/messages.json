@@ -1,0 +1,256 @@
+{
+	"pref_tab_general": {
+		"message": "General"
+	},
+	"pref_tab_advanced": {
+		"message": "Advanced"
+	},
+	"pref_tab_actions": {
+		"message": "Actions"
+	},
+	"pref_tab_appearance": {
+		"message": "Appearance"
+	},
+	"pref_smart_selection": {
+		"message": "Smart selection"
+	},
+	"pref_smart_selection_description": {
+		"message": "Smart selection allows you to select only search results in search engines"
+	},
+	"pref_open_as_related_tabs": {
+		"message": "Open new tabs next to the current tab"
+	},
+	"pref_enable_alphanumeric_sorting": {
+		"message": "Sort alphanumerically by URL"
+	},
+	"pref_minimum_text_length": {
+		"message": "Minimum text length"
+	},
+	"pref_minimum_text_length_description": {
+		"message": "Ensures that only links with a text length greater or equal to the set minimum are opened."
+	},
+	"pref_key_multiple_selection": {
+		"message": "Key for multiple selection"
+	},
+	"pref_key_multiple_selection_only": {
+		"message": "Select only if this key is pressed"
+	},
+	"pref_max_number_links": {
+		"message": "Maximum number of links"
+	},
+	"pref_scroll_speed": {
+		"message": "Scroll speed"
+	},
+	"pref_copy_clipboard_always": {
+		"message": "Always copy to clipboard"
+	},
+	"pref_copy_urls_titles": {
+		"message": "Copy urls with titles"
+	},
+	"pref_copy_urls_only": {
+		"message": "Copy urls only"
+	},
+	"pref_copy_titles_only": {
+		"message": "Copy titles only"
+	},
+	"pref_copy_as_html": {
+		"message": "Copy as HTML"
+	},
+	"pref_block_same_links": {
+		"message": "Block same links in one opening sequence"
+	},
+	"pref_reverse_order": {
+		"message": "Reverse order of opening links"
+	},
+	"pref_delay": {
+		"message": "Delay in opening links (seconds)"
+	},
+	"pref_force_context_menu_cancellation": {
+		"message": "Force context menu cancellation"
+	},
+	"pref_subtab_right": {
+		"message": "Right mouse button"
+	},
+	"pref_subtab_middle": {
+		"message": "Middle mouse button"
+	},
+	"pref_subtab_left": {
+		"message": "Left mouse button"
+	},
+	"pref_noaction": {
+		"message": "No action"
+	},
+	"pref_open_in_tabs": {
+		"message": "Open in new tabs"
+	},
+	"pref_open_in_tabs_activate": {
+		"message": "Activate new opened tab"
+	},
+	"pref_open_in_windows": {
+		"message": "Open in new windows"
+	},
+	"pref_open_in_windows_activate": {
+		"message": "Activate new opened window"
+	},
+	"pref_open_as_tabs_in_window": {
+		"message": "Open as tabs in new window"
+	},
+	"pref_copy_to_clipboard": {
+		"message": "Copy to clipboard"
+	},
+	"pref_add_to_bookmarks": {
+		"message": "Add to bookmarks"
+	},
+	"pref_download_links": {
+		"message": "Download links"
+	},
+	"pref_selection_color": {
+		"message": "Selection color"
+	},
+	"pref_links_color": {
+		"message": "Links color"
+	},
+	"pref_selection_box_width": {
+		"message": "Selection box width in pixels"
+	},
+	"pref_links_border_width": {
+		"message": "Links border width in pixels"
+	},
+	"pref_selection_box_style": {
+		"message": "Selection box style"
+	},
+	"pref_links_border_style": {
+		"message": "Links border style"
+	},
+	"pref_box_style_dotted": {
+		"message": "dotted"
+	},
+	"pref_box_style_dashed": {
+		"message": "dashed"
+	},
+	"pref_box_style_solid": {
+		"message": "solid"
+	},
+	"pref_button_reset": {
+		"message": "Reset to defaults"
+	},
+	"pref_donate": {
+		"message": "Donate"
+	},
+	"pref_link_instructions": {
+		"message": "Multi Links Plus Instructions"
+	},
+	"pref_icon_instructions": {
+		"message": "Instructions"
+	},
+	"pref_icon_tooltip": {
+		"message": "Enable or disable Multi Links Plus"
+	},
+	"pref_warning_max_links": {
+		"message": "Opening more than $NUMBER$ links may cause $BROWSERNAME$ to run extremely slow or crash. Are you sure?",
+		"placeholders": {
+			"number": {
+				"content": "$1"
+			},
+			"browsername": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_warning_not_again": {
+		"message": "Don't show this message again"
+	},
+	"pref_yes": {
+		"message": "Yes"
+	},
+	"pref_no": {
+		"message": "No"
+	},
+	"pref_cancel": {
+		"message": "Cancel"
+	},
+	"pref_move_selection": {
+		"message": "Move selection"
+	},
+	"pref_preferences_title": {
+		"message": "Multi Links Plus Preferences"
+	},
+	"extension_name": {
+		"message": "Multi Links Plus"
+	},
+	"extension_description": {
+		"message": "Open, copy, bookmark or download multiple links at once by drawing a box around them."
+	},
+	"action_title_on": {
+		"message": "Multi Links Plus is enabled (click to disable)"
+	},
+	"action_title_off": {
+		"message": "Multi Links Plus is disabled (click to enable)"
+	},
+	"selection_status": {
+		"message": "$COUNT$ links, $SITES$ sites",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			},
+			"sites": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_max_confirm": {
+		"message": "Ask for confirmation when the maximum number of links is exceeded"
+	},
+	"pref_max_action": {
+		"message": "Open the links anyway when the maximum is exceeded (without asking)"
+	},
+	"copied_links": {
+		"message": "$COUNT$ links copied to the clipboard",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"copy_failed": {
+		"message": "Could not copy the links to the clipboard"
+	},
+	"bookmarked_links": {
+		"message": "$COUNT$ links bookmarked in folder \"$FOLDER$\"",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			},
+			"folder": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_saved": {
+		"message": "Settings saved"
+	},
+	"pref_download_note": {
+		"message": "Links are saved to the default download folder of the browser."
+	},
+	"pref_platform_note": {
+		"message": "On macOS and Linux the context menu opens when the right mouse button is pressed, so selecting with the right mouse button is not possible there. Use the middle or left mouse button instead."
+	},
+	"pref_key_shift": {
+		"message": "Shift"
+	},
+	"pref_key_ctrl": {
+		"message": "Ctrl"
+	},
+	"pref_key_alt": {
+		"message": "Alt"
+	},
+	"pref_copy_format": {
+		"message": "Clipboard format"
+	},
+	"pref_default_action": {
+		"message": "Default action"
+	},
+	"pref_selection_preview": {
+		"message": "Preview"
+	}
+}

@@ -1,0 +1,172 @@
+:root {
+	color-scheme: light dark;
+	--fg: #1f2328;
+	--muted: #59636e;
+	--bg: #ffffff;
+	--panel: #f6f8fa;
+	--border: #d0d7de;
+	--accent: #1a7f37;
+	font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--fg: #e6edf3;
+		--muted: #9198a1;
+		--bg: #0d1117;
+		--panel: #151b23;
+		--border: #3d444d;
+		--accent: #3fb950;
+	}
+}
+
+body {
+	max-width: 860px;
+	margin: 0 auto;
+	padding: 24px;
+	color: var(--fg);
+	background: var(--bg);
+}
+
+header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+header h1 {
+	flex: 1;
+	margin: 0;
+	font-size: 22px;
+}
+
+header nav {
+	display: flex;
+	gap: 16px;
+}
+
+a {
+	color: var(--accent);
+}
+
+section {
+	margin-bottom: 16px;
+	padding: 4px 20px 16px;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+h2 {
+	font-size: 17px;
+	margin: 12px 0;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 6px 0;
+}
+
+label.row,
+.row > label {
+	cursor: default;
+}
+
+.indent {
+	margin-left: 24px;
+}
+
+.hint {
+	margin: 0 0 8px 24px;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+input[type="number"] {
+	width: 5em;
+}
+
+select,
+input[type="number"] {
+	font: inherit;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+.buttons {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+	gap: 12px;
+}
+
+fieldset {
+	margin: 0;
+	padding: 8px 12px 12px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--bg);
+}
+
+fieldset .indent {
+	margin-left: 0;
+}
+
+fieldset .hint {
+	margin-left: 0;
+}
+
+legend {
+	padding: 0 4px;
+	font-weight: 600;
+}
+
+fieldset.inactive {
+	opacity: 0.55;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 6px 8px;
+	align-items: center;
+}
+
+.preview {
+	margin-top: 12px;
+	padding: 12px;
+	background: #fff;
+	border-radius: 4px;
+}
+
+.preview-box {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 10px;
+}
+
+.preview-link {
+	color: #0969da;
+	text-decoration: underline;
+}
+
+footer {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+
+footer button {
+	font: inherit;
+	padding: 4px 14px;
+}
+
+#status {
+	color: var(--accent);
+}

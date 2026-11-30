@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Multi Links Plus</title>
+	<link rel="stylesheet" href="options.css">
+</head>
+<body>
+	<header>
+		<img src="/icons/icon-48.png" alt="" width="48" height="48">
+		<h1 data-i18n="pref_preferences_title"></h1>
+		<nav>
+			<a id="instructions" target="_blank" rel="noopener" data-i18n="pref_icon_instructions"></a>
+			<a id="donate" target="_blank" rel="noopener" data-i18n="pref_donate"></a>
+		</nav>
+	</header>
+
+	<main>
+		<section>
+			<h2 data-i18n="pref_tab_general"></h2>
+			<label class="row"><input type="checkbox" data-setting="smartSelection"> <span data-i18n="pref_smart_selection"></span></label>
+			<p class="hint" data-i18n="pref_smart_selection_description"></p>
+			<label class="row"><input type="checkbox" data-setting="openAsRelatedTabs"> <span data-i18n="pref_open_as_related_tabs"></span></label>
+			<label class="row"><input type="checkbox" data-setting="alphanumericSorting"> <span data-i18n="pref_enable_alphanumeric_sorting"></span></label>
+			<div class="row">
+				<label><input type="checkbox" data-setting="minimumTextLength"> <span data-i18n="pref_minimum_text_length"></span></label>
+				<input type="number" min="1" max="999" data-setting="minimumTextLengthValue" data-enabled-by="minimumTextLength" data-i18n-label="pref_minimum_text_length">
+			</div>
+			<p class="hint" data-i18n="pref_minimum_text_length_description"></p>
+			<div class="row">
+				<label for="multiKey" data-i18n="pref_key_multiple_selection"></label>
+				<select id="multiKey" data-setting="multiKey">
+					<option value="shift" data-i18n="pref_key_shift"></option>
+					<option value="ctrl" data-i18n="pref_key_ctrl"></option>
+					<option value="alt" data-i18n="pref_key_alt"></option>
+				</select>
+			</div>
+			<label class="row"><input type="checkbox" data-setting="selectOnlyWithMultiKey"> <span data-i18n="pref_key_multiple_selection_only"></span></label>
+			<div class="row">
+				<label for="maxLinks" data-i18n="pref_max_number_links"></label>
+				<input id="maxLinks" type="number" min="1" max="9999" data-setting="maxLinks">
+			</div>
+			<label class="row indent"><input type="checkbox" data-setting="maxConfirm"> <span data-i18n="pref_max_confirm"></span></label>
+			<label class="row indent"><input type="checkbox" data-setting="maxAction" data-disabled-by="maxConfirm"> <span data-i18n="pref_max_action"></span></label>
+			<div class="row">
+				<label for="scrollSpeed" data-i18n="pref_scroll_speed"></label>
+				<input id="scrollSpeed" type="number" min="1" max="50" data-setting="scrollSpeed">
+			</div>
+		</section>
+
+		<section>
+			<h2 data-i18n="pref_tab_advanced"></h2>
+			<div class="row">
+				<label><input type="checkbox" data-setting="alwaysCopy"> <span data-i18n="pref_copy_clipboard_always"></span></label>
+				<select data-setting="alwaysCopyFormat" data-type="number" data-enabled-by="alwaysCopy" data-i18n-label="pref_copy_format">
+					<option value="0" data-i18n="pref_copy_urls_titles"></option>
+					<option value="1" data-i18n="pref_copy_urls_only"></option>
+					<option value="2" data-i18n="pref_copy_titles_only"></option>
+					<option value="3" data-i18n="pref_copy_as_html"></option>
+				</select>
+			</div>
+			<label class="row"><input type="checkbox" data-setting="blockSameLinks"> <span data-i18n="pref_block_same_links"></span></label>
+			<label class="row"><input type="checkbox" data-setting="reverseOrder"> <span data-i18n="pref_reverse_order"></span></label>
+			<div class="row">
+				<label for="delay" data-i18n="pref_delay"></label>
+				<input id="delay" type="number" min="0" max="60" step="1" data-setting="delay">
+			</div>
+			<label class="row"><input type="checkbox" data-setting="forceContextMenuCancellation"> <span data-i18n="pref_force_context_menu_cancellation"></span></label>
+		</section>
+
+		<section>
+			<h2 data-i18n="pref_tab_actions"></h2>
+			<div id="actions" class="buttons"></div>
+		</section>
+
+		<section>
+			<h2 data-i18n="pref_tab_appearance"></h2>
+			<div id="appearance" class="buttons"></div>
+		</section>
+	</main>
+
+	<footer>
+		<button id="reset" type="button" data-i18n="pref_button_reset"></button>
+		<span id="status" role="status" aria-live="polite"></span>
+	</footer>
+
+	<template id="action-template">
+		<fieldset data-button>
+			<legend data-i18n="pref_subtab_"></legend>
+			<div class="row">
+				<label data-i18n="pref_default_action" data-for="operation"></label>
+				<select data-key="operation" data-type="number">
+					<option value="0" data-i18n="pref_noaction"></option>
+					<option value="1" data-i18n="pref_open_in_tabs"></option>
+					<option value="2" data-i18n="pref_open_in_windows"></option>
+					<option value="3" data-i18n="pref_open_as_tabs_in_window"></option>
+					<option value="4" data-i18n="pref_copy_to_clipboard"></option>
+					<option value="5" data-i18n="pref_add_to_bookmarks"></option>
+					<option value="6" data-i18n="pref_download_links"></option>
+				</select>
+			</div>
+			<label class="row indent" data-show-op="1"><input type="checkbox" data-key="activateNewTab"> <span data-i18n="pref_open_in_tabs_activate"></span></label>
+			<label class="row indent" data-show-op="2"><input type="checkbox" data-key="activateNewWindow"> <span data-i18n="pref_open_in_windows_activate"></span></label>
+			<div class="row indent" data-show-op="4">
+				<label data-i18n="pref_copy_format" data-for="copyFormat"></label>
+				<select data-key="copyFormat" data-type="number">
+					<option value="0" data-i18n="pref_copy_urls_titles"></option>
+					<option value="1" data-i18n="pref_copy_urls_only"></option>
+					<option value="2" data-i18n="pref_copy_titles_only"></option>
+					<option value="3" data-i18n="pref_copy_as_html"></option>
+				</select>
+			</div>
+			<p class="hint indent" data-show-op="6" data-i18n="pref_download_note"></p>
+			<p class="hint platform-note" hidden data-i18n="pref_platform_note"></p>
+		</fieldset>
+	</template>
+
+	<template id="appearance-template">
+		<fieldset data-button>
+			<legend data-i18n="pref_subtab_"></legend>
+			<div class="grid">
+				<label data-i18n="pref_selection_color" data-for="selectionColor"></label>
+				<input type="color" data-key="selectionColor">
+				<label data-i18n="pref_links_color" data-for="linksColor"></label>
+				<input type="color" data-key="linksColor">
+				<label data-i18n="pref_selection_box_width" data-for="selectionWidth"></label>
+				<input type="number" min="1" max="10" data-key="selectionWidth">
+				<label data-i18n="pref_links_border_width" data-for="linksWidth"></label>
+				<input type="number" min="1" max="10" data-key="linksWidth">
+				<label data-i18n="pref_selection_box_style" data-for="selectionStyle"></label>
+				<select data-key="selectionStyle">
+					<option value="dotted" data-i18n="pref_box_style_dotted"></option>
+					<option value="dashed" data-i18n="pref_box_style_dashed"></option>
+					<option value="solid" data-i18n="pref_box_style_solid"></option>
+				</select>
+				<label data-i18n="pref_links_border_style" data-for="linksStyle"></label>
+				<select data-key="linksStyle">
+					<option value="dotted" data-i18n="pref_box_style_dotted"></option>
+					<option value="dashed" data-i18n="pref_box_style_dashed"></option>
+					<option value="solid" data-i18n="pref_box_style_solid"></option>
+				</select>
+			</div>
+			<div class="preview" aria-hidden="true">
+				<div class="preview-box">
+					<span class="preview-link">example.com</span>
+					<span class="preview-link">example.org</span>
+				</div>
+			</div>
+		</fieldset>
+	</template>
+
+	<script src="/src/shared/settings.js"></script>
+	<script src="options.js"></script>
+</body>
+</html>

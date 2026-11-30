@@ -1,0 +1,178 @@
+{
+	"pref_tab_general": {
+		"message": "一般"
+	},
+	"pref_tab_advanced": {
+		"message": "高级"
+	},
+	"pref_tab_actions": {
+		"message": "动作"
+	},
+	"pref_tab_appearance": {
+		"message": "样式"
+	},
+	"pref_smart_selection": {
+		"message": "智能选择"
+	},
+	"pref_smart_selection_description": {
+		"message": "开启智能选择后，可在搜索引擎网站只打开搜索结果链接"
+	},
+	"pref_open_as_related_tabs": {
+		"message": "在当前标签页右侧打开新标签页"
+	},
+	"pref_enable_alphanumeric_sorting": {
+		"message": "按网址的字母顺序"
+	},
+	"pref_minimum_text_length": {
+		"message": "最小文本长度"
+	},
+	"pref_minimum_text_length_description": {
+		"message": "确保只打开文字长度大于或等于设定最小值的链接。"
+	},
+	"pref_key_multiple_selection": {
+		"message": "批量打开的组合键"
+	},
+	"pref_key_multiple_selection_only": {
+		"message": "仅在按下组合键时启用"
+	},
+	"pref_max_number_links": {
+		"message": "最多打开链接数量"
+	},
+	"pref_scroll_speed": {
+		"message": "滚动速度"
+	},
+	"pref_copy_clipboard_always": {
+		"message": "总是复制到剪贴板"
+	},
+	"pref_copy_urls_titles": {
+		"message": "复制链接网址和标题"
+	},
+	"pref_copy_urls_only": {
+		"message": "仅复制链接网址"
+	},
+	"pref_copy_titles_only": {
+		"message": "仅复制链接标题"
+	},
+	"pref_copy_as_html": {
+		"message": "复制为 HTML"
+	},
+	"pref_block_same_links": {
+		"message": "自动过滤重复链接"
+	},
+	"pref_reverse_order": {
+		"message": "按倒序打开"
+	},
+	"pref_delay": {
+		"message": "打开链接延迟秒数"
+	},
+	"pref_force_context_menu_cancellation": {
+		"message": "强制关闭弹出菜单"
+	},
+	"pref_subtab_right": {
+		"message": "右键"
+	},
+	"pref_subtab_middle": {
+		"message": "中键"
+	},
+	"pref_subtab_left": {
+		"message": "左键"
+	},
+	"pref_noaction": {
+		"message": "无操作"
+	},
+	"pref_open_in_tabs": {
+		"message": "在当前窗口打开全部标签页"
+	},
+	"pref_open_in_tabs_activate": {
+		"message": "激活新标签页"
+	},
+	"pref_open_in_windows": {
+		"message": "每一个标签页均在独立窗口打开"
+	},
+	"pref_open_in_windows_activate": {
+		"message": "激活新窗口"
+	},
+	"pref_open_as_tabs_in_window": {
+		"message": "在一个新窗口中打开全部标签页"
+	},
+	"pref_copy_to_clipboard": {
+		"message": "复制到剪贴板"
+	},
+	"pref_add_to_bookmarks": {
+		"message": "添加到书签"
+	},
+	"pref_download_links": {
+		"message": "下载链接"
+	},
+	"pref_selection_color": {
+		"message": "选择范围边框颜色"
+	},
+	"pref_links_color": {
+		"message": "链接边框颜色"
+	},
+	"pref_selection_box_width": {
+		"message": "选择范围边框宽度（像素）"
+	},
+	"pref_links_border_width": {
+		"message": "链接边框宽度（像素）"
+	},
+	"pref_selection_box_style": {
+		"message": "选择范围边框样式"
+	},
+	"pref_links_border_style": {
+		"message": "链接边框样式"
+	},
+	"pref_box_style_dotted": {
+		"message": "点线框"
+	},
+	"pref_box_style_dashed": {
+		"message": "虚线框"
+	},
+	"pref_box_style_solid": {
+		"message": "实线框"
+	},
+	"pref_button_reset": {
+		"message": "恢复至默认配置"
+	},
+	"pref_donate": {
+		"message": "捐助"
+	},
+	"pref_link_instructions": {
+		"message": "Multi Links Plus 操作指南"
+	},
+	"pref_icon_instructions": {
+		"message": "操作指南"
+	},
+	"pref_icon_tooltip": {
+		"message": "开启或关闭 Multi Links Plus"
+	},
+	"pref_warning_max_links": {
+		"message": "一次打开超过 $NUMBER$ 个链接可能会导致 $BROWSERNAME$ 速度缓慢或崩溃。确定打开吗？",
+		"placeholders": {
+			"number": {
+				"content": "$1"
+			},
+			"browsername": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_warning_not_again": {
+		"message": "不再显示此信息"
+	},
+	"pref_yes": {
+		"message": "确定"
+	},
+	"pref_no": {
+		"message": "取消"
+	},
+	"pref_cancel": {
+		"message": "取消"
+	},
+	"pref_move_selection": {
+		"message": "移动选择范围边框"
+	},
+	"pref_preferences_title": {
+		"message": "Multi Links Plus 偏好设置"
+	}
+}
