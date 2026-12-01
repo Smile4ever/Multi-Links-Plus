@@ -2,6 +2,7 @@
 	"name": "multi-links-plus",
 	"version": "4.0.0",
 	"private": true,
+	"license": "GPL-3.0-or-later",
 	"description": "Open, copy, bookmark or download multiple links at once by drawing a box around them.",
 	"scripts": {
 		"build": "node scripts/build.js",

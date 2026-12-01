@@ -89,4 +89,8 @@ See [docs/development.md](docs/development.md).
 
 ## License
 
-No license has been chosen yet.
+Copyright (C) Geoffrey De Belie and contributors.
+
+Multi Links Plus is free software: you can redistribute it and/or modify it under the terms of the
+[GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
