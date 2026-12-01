@@ -1,6 +1,7 @@
-4.1.0
-=====
+4.1.0 (2026-12-01)
+==================
 * New action "Ask what to do": when you release the mouse button (or the key for multiple selections), the menu asks what to do with the selected links, so you can't open many links by accident
+* Checkboxes and radio buttons can be selected: a box over them checks them (or unchecks checkboxes that are all checked). Also works when the page hides the real inputs and draws its own, as in Materialize or survey tools
 
 4.0.0 (2026-12-01)
 ==================

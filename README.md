@@ -30,6 +30,8 @@ Want to try it first? Right-click the Multi Links Plus button in the toolbar and
   and can make that choice the default.
 - <kbd>Esc</kbd> cancels the selection.
 - The page scrolls automatically when you drag near the edge of the window.
+- **Checkboxes and radio buttons**: a box over checkboxes or radio buttons (forms, surveys) checks them instead of
+  opening links. Checkboxes that are all checked already are unchecked; one radio button per group is checked.
 - **Smart selection**: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
 - **Toolbar button**: click it to enable or disable Multi Links Plus. Right-click it for the options, the
   instructions or to donate.

@@ -187,6 +187,14 @@
 	"action_title_off": {
 		"message": "Multi Links Plus is disabled (click to enable)"
 	},
+	"selection_status_controls": {
+		"message": "$COUNT$ checkboxes / radio buttons",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
 	"selection_status": {
 		"message": "$COUNT$ links, $SITES$ sites",
 		"placeholders": {
@@ -301,6 +309,9 @@
 	},
 	"test_page_websites": {
 		"message": "Websites"
+	},
+	"test_page_controls": {
+		"message": "Checkboxes and radio buttons"
 	},
 	"test_page_text": {
 		"message": "Links in text"

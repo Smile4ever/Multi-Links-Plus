@@ -277,6 +277,70 @@
 		};
 	}
 
+	function isRendered(el, opacity) {
+		return !el.checkVisibility || el.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true, opacityProperty: opacity });
+	}
+
+	function toDocRects(el, offset, frameClip, cache) {
+		const clip = clipRectFor(el, frameClip, cache);
+		const boxes = [];
+		for (const r of el.getClientRects()) {
+			if (r.width <= 0 || r.height <= 0)
+				continue;
+			const visible = intersect({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }, clip);
+			if (!isEmpty(visible))
+				boxes.push({ left: visible.left + offset.x, top: visible.top + offset.y, right: visible.right + offset.x, bottom: visible.bottom + offset.y });
+		}
+		return boxes;
+	}
+
+	const CONTROL_SELECTOR = "input[type=checkbox], input[type=radio]";
+
+	// Checkboxes and radio buttons are often hidden and replaced by a styled label (e.g. Materialize), so the
+	// labels count as the control as well.
+	function measureControl(input, offset, frameClip, cache) {
+		const parts = [];
+		if (isRendered(input, true))
+			parts.push(input);
+		for (const label of input.labels ?? []) {
+			if (isRendered(label, false))
+				parts.push(label);
+		}
+		const rects = parts.flatMap(el => toDocRects(el, offset, frameClip, cache));
+		return rects.length ? rects : null;
+	}
+
+	// The table cell or list item that holds nothing but this control, so a box that touches the cell selects it.
+	function measureControlRow(input, offset, frameClip, cache) {
+		const cell = input.closest("td, th, li");
+		if (!cell || cell.querySelectorAll(CONTROL_SELECTOR).length !== 1 || cell.querySelector("a[href]"))
+			return null;
+		return toDocRects(cell, offset, frameClip, cache)[0] ?? null;
+	}
+
+	function controlText(input) {
+		const label = [...(input.labels ?? [])].map(l => l.textContent.replace(/\s+/g, " ").trim()).find(Boolean);
+		return label || input.getAttribute("aria-label") || input.value || "";
+	}
+
+	function collectControls(doc, offset, frameClip, cache, out) {
+		for (const input of doc.querySelectorAll(CONTROL_SELECTOR)) {
+			if (input.disabled)
+				continue;
+			const rects = measureControl(input, offset, frameClip, cache);
+			if (!rects)
+				continue;
+			const box = rects.reduce((u, r) => ({
+				left: Math.min(u.left, r.left),
+				top: Math.min(u.top, r.top),
+				right: Math.max(u.right, r.right),
+				bottom: Math.max(u.bottom, r.bottom)
+			}));
+			const row = measureControlRow(input, offset, frameClip, cache);
+			out.push({ href: null, text: controlText(input), rects, box, row, smart: false, control: true, el: input });
+		}
+	}
+
 	// offset: document coordinates of the viewport origin of doc; frameClip: visible area in doc's viewport coordinates.
 	function collectFromDocument(doc, offset, frameClip, out) {
 		const win = doc.defaultView;
@@ -299,6 +363,7 @@
 			const row = measureRow(a, offset, frameClip, cache);
 			out.push({ href, text: linkText(a), rects, box, row, smart: !!smart?.has(a), el: a });
 		}
+		collectControls(doc, offset, frameClip, cache, out);
 
 		// Same-origin frames only; cross-origin frames are not accessible from here.
 		for (const frame of doc.querySelectorAll("iframe, frame")) {
@@ -381,7 +446,32 @@
 		}
 		if (settings.smartSelection && [...result].some(i => state.links[i].smart))
 			result = new Set([...result].filter(i => state.links[i].smart));
+		// A box with checkboxes or radio buttons in it selects those (e.g. a form or survey), not the links.
+		if ([...result].some(i => state.links[i].control))
+			result = onePerRadioGroup([...result].filter(i => state.links[i].control));
 		return result;
+	}
+
+	// Only one radio button of a group can be checked: keep the first one of each group.
+	function onePerRadioGroup(indices) {
+		const groups = new Map();
+		return new Set(indices.sort((a, b) => a - b).filter(i => {
+			const input = state.links[i].el;
+			if (input.type !== "radio" || !input.name)
+				return true;
+			const scope = input.form ?? input.getRootNode();
+			if (!groups.has(scope))
+				groups.set(scope, new Set());
+			const names = groups.get(scope);
+			if (names.has(input.name))
+				return false;
+			names.add(input.name);
+			return true;
+		}));
+	}
+
+	function selectionIsControls(indices) {
+		return indices.length > 0 && indices.every(i => state.links[i].control);
 	}
 
 	function currentRect() {
@@ -509,8 +599,11 @@
 					height: (r.bottom - r.top) + "px",
 					outline: look.selection
 				});
-				const sites = new Set([...state.selected].map(i => hostOf(state.links[i].href))).size;
-				this.label.textContent = msg("selection_status", [String(state.selected.size), String(sites)]);
+				const selected = [...state.selected];
+				const sites = new Set(selected.map(i => hostOf(state.links[i].href))).size;
+				this.label.textContent = selectionIsControls(selected)
+					? msg("selection_status_controls", String(selected.length))
+					: msg("selection_status", [String(selected.length), String(sites)]);
 			} else if (this.selection) {
 				this.selection.remove();
 				this.selection = this.label = null;
@@ -772,10 +865,26 @@
 	function finish(op, copyFormat) {
 		const indices = [...computeSelection()].sort((a, b) => a - b);
 		const links = indices.map(i => state.links[i]);
+		const controls = selectionIsControls(indices);
 		const key = state.key;
 		reset();
-		if (links.length)
+		if (controls)
+			toggleControls(links.map(l => l.el));
+		else if (links.length)
 			manageLinks(links, key, op, copyFormat);
+	}
+
+	// Checks all selected checkboxes, or unchecks them when they are all checked already, and checks the
+	// selected radio buttons. click() makes the page see the change like a real click.
+	function toggleControls(inputs) {
+		const boxes = inputs.filter(el => el.type === "checkbox");
+		const check = boxes.some(el => !el.checked);
+		for (const el of inputs) {
+			if (!el.isConnected || el.disabled)
+				continue;
+			if (el.type === "checkbox" ? el.checked !== check : !el.checked)
+				el.click();
+		}
 	}
 
 	function endBox(e) {
@@ -807,7 +916,7 @@
 
 	// Performs the action of the mouse button, or shows the operation menu when that action is "Ask what to do".
 	function complete(x, y) {
-		if (Number(settings["operation" + state.key]) !== OP.ASK) {
+		if (Number(settings["operation" + state.key]) !== OP.ASK || selectionIsControls([...computeSelection()])) {
 			finish();
 			return;
 		}
@@ -1172,7 +1281,7 @@
 	}
 
 	function onClick(e) {
-		if (state.suppressClick && !isOwnUi(e)) {
+		if (state.suppressClick && e.isTrusted && !isOwnUi(e)) {
 			e.preventDefault();
 			e.stopPropagation();
 			e.stopImmediatePropagation();

@@ -50,3 +50,71 @@ h3 {
 .platform-note {
 	margin-left: 0;
 }
+
+/* Checkboxes and radio buttons drawn by their label while the real input is hidden, like Materialize and many
+   survey tools. */
+.checks label {
+	display: block;
+	position: relative;
+	margin: 4px 0;
+	padding-left: 28px;
+	line-height: 20px;
+	cursor: pointer;
+}
+
+.checks label::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 1px;
+	width: 18px;
+	height: 18px;
+	border: 2px solid #8c959f;
+	border-radius: 3px;
+	box-sizing: border-box;
+}
+
+.checks input:checked + label::before {
+	border-color: #0969da;
+	background: #0969da;
+}
+
+.checks input:checked + label::after {
+	content: "";
+	position: absolute;
+	left: 6px;
+	top: 3px;
+	width: 5px;
+	height: 10px;
+	border: solid #fff;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+
+.grid td {
+	width: 48px;
+	text-align: center;
+}
+
+.checks input,
+.grid input {
+	position: absolute;
+	left: -9999px;
+	opacity: 0;
+}
+
+.grid label {
+	display: inline-block;
+	width: 18px;
+	height: 18px;
+	border: 2px solid #8c959f;
+	border-radius: 50%;
+	box-sizing: border-box;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+.grid input:checked + label {
+	border-color: #0969da;
+	background: radial-gradient(#0969da 45%, transparent 50%);
+}
