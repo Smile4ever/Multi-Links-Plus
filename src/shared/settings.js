@@ -37,7 +37,8 @@
 		alphanumericSorting: false,
 		minimumTextLength: false,
 		minimumTextLengthValue: 5,
-		multiKey: "shift",
+		// Not Shift: Firefox always shows its own context menu for Shift + right-click.
+		multiKey: "ctrl",
 		selectOnlyWithMultiKey: false,
 		maxLinks: 40,
 		maxConfirm: true,
@@ -50,14 +51,17 @@
 		blockSameLinks: false,
 		reverseOrder: false,
 		delay: 0,
-		forceContextMenuCancellation: false
+
+		// Bookmarks: parent folder id ("" = browser default) and whether to ask for a folder every time.
+		bookmarkFolder: "",
+		bookmarkAskFolder: true
 	};
 
 	// Actions and appearance are configured per mouse button.
 	for (const b of BUTTONS) {
 		Object.assign(DEFAULTS, {
 			["operation" + b]: b === "R" ? OP.TABS : OP.NONE,
-			["activateNewTab" + b]: false,
+			["activateNewTab" + b]: true,
 			["activateNewWindow" + b]: false,
 			["copyFormat" + b]: COPY.URLS_TITLES,
 			["selectionColor" + b]: "#33ff33",
@@ -103,7 +107,8 @@
 		COPY,
 		DEFAULTS,
 		HELP_URL: "https://github.com/Smile4ever/Multi-Links-Plus#readme",
-		DONATE_URL: "https://www.paypal.me/Smile4ever/5",
+		DONATE_URL: "https://www.paypal.me/Smile4ever/10",
+		TEST_PAGE: "/src/test-page/test-page.html",
 		loadSettings,
 		saveSettings,
 		resetSettings,

@@ -5,7 +5,9 @@
 (function () {
 	"use strict";
 
-	const { api, DEFAULTS, HELP_URL, DONATE_URL, msg } = MLP;
+	const { api, DEFAULTS, HELP_URL, DONATE_URL, TEST_PAGE, msg } = MLP;
+	// Chrome and Edge already show "Options" in the context menu of the toolbar button, Firefox does not.
+	const IS_FIREFOX = api.runtime.getURL("").startsWith("moz-extension:");
 
 	const ICONS_ON = { 16: "/icons/icon-16.png", 32: "/icons/icon-32.png" };
 	const ICONS_OFF = { 16: "/icons/icon-off-16.png", 32: "/icons/icon-off-32.png" };
@@ -38,12 +40,19 @@
 
 	async function createMenus() {
 		await api.contextMenus.removeAll();
+		if (IS_FIREFOX)
+			api.contextMenus.create({ id: "options", title: msg("menu_options"), contexts: ["action"] });
+		api.contextMenus.create({ id: "test-page", title: msg("menu_test_page"), contexts: ["action"] });
 		api.contextMenus.create({ id: "instructions", title: msg("pref_icon_instructions"), contexts: ["action"] });
 		api.contextMenus.create({ id: "donate", title: msg("pref_donate"), contexts: ["action"] });
 	}
 
 	api.contextMenus.onClicked.addListener(info => {
-		if (info.menuItemId === "instructions")
+		if (info.menuItemId === "options")
+			api.runtime.openOptionsPage();
+		else if (info.menuItemId === "test-page")
+			api.tabs.create({ url: api.runtime.getURL(TEST_PAGE) });
+		else if (info.menuItemId === "instructions")
 			api.tabs.create({ url: HELP_URL });
 		else if (info.menuItemId === "donate")
 			api.tabs.create({ url: DONATE_URL });
@@ -52,6 +61,8 @@
 	api.runtime.onInstalled.addListener(() => {
 		createMenus();
 		refreshAction();
+		// Setting of the first 4.0.0 build, since removed.
+		api.storage.sync.remove("forceContextMenuCancellation");
 	});
 
 	api.runtime.onStartup.addListener(() => {
@@ -74,11 +85,13 @@
 
 	async function openTabs(urls, { active, related, delay }, tab) {
 		let index = tab ? tab.index + 1 : undefined;
+		// In the foreground only the first tab is activated, so the others still open next to it.
+		let activated = false;
 		for (let i = 0; i < urls.length; i++) {
 			if (i > 0 && delay > 0)
 				await sleep(delay * 1000);
 
-			const props = { url: urls[i], active: !!active };
+			const props = { url: urls[i], active: !!active && !activated };
 			if (tab) {
 				props.windowId = tab.windowId;
 				if (related) {
@@ -86,8 +99,10 @@
 					props.openerTabId = tab.id;
 				}
 			}
-			if (await tryCreate(() => api.tabs.create(props), urls[i]))
+			if (await tryCreate(() => api.tabs.create(props), urls[i])) {
 				index++;
+				activated ||= props.active;
+			}
 		}
 	}
 
@@ -118,8 +133,33 @@
 		}
 	}
 
-	async function addBookmarks(links, folderTitle) {
-		const folder = await api.bookmarks.create({ title: folderTitle });
+	// Flat list of all bookmark folders in tree order, with their nesting depth.
+	async function bookmarkFolders() {
+		const folders = [];
+		const walk = (nodes, depth) => {
+			for (const node of nodes) {
+				if (node.url || node.type === "separator")
+					continue;
+				folders.push({ id: node.id, title: node.title, depth });
+				if (node.children)
+					walk(node.children, depth + 1);
+			}
+		};
+		const [root] = await api.bookmarks.getTree();
+		walk(root.children ?? [], 0);
+		return { folders };
+	}
+
+	async function addBookmarks(links, folderTitle, parentId) {
+		let folder;
+		try {
+			folder = await api.bookmarks.create(parentId ? { parentId, title: folderTitle } : { title: folderTitle });
+		} catch (err) {
+			// The chosen folder no longer exists: fall back to the browser default.
+			if (!parentId)
+				throw err;
+			folder = await api.bookmarks.create({ title: folderTitle });
+		}
 		for (const link of links)
 			await api.bookmarks.create({ parentId: folder.id, title: link.title || link.url, url: link.url });
 		return { count: links.length, folder: folderTitle };
@@ -152,7 +192,9 @@
 				openTabsInWindow(message.urls, message);
 				return {};
 			case "bookmark":
-				return addBookmarks(message.links, message.folderTitle);
+				return addBookmarks(message.links, message.folderTitle, message.parentId);
+			case "bookmark-folders":
+				return bookmarkFolders();
 			case "download":
 				return downloadUrls(message.urls);
 			case "open-options":

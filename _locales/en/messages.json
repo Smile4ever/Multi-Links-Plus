@@ -65,9 +65,6 @@
 	"pref_delay": {
 		"message": "Delay in opening links (seconds)"
 	},
-	"pref_force_context_menu_cancellation": {
-		"message": "Force context menu cancellation"
-	},
 	"pref_subtab_right": {
 		"message": "Right mouse button"
 	},
@@ -252,5 +249,80 @@
 	},
 	"pref_selection_preview": {
 		"message": "Preview"
+	},
+	"menu_options": {
+		"message": "Options"
+	},
+	"menu_test_page": {
+		"message": "Test page"
+	},
+	"test_page_title": {
+		"message": "Multi Links Plus test page"
+	},
+	"test_page_disabled": {
+		"message": "Multi Links Plus is disabled. Click its toolbar button to enable it."
+	},
+	"test_page_how": {
+		"message": "How it works"
+	},
+	"test_page_step_draw": {
+		"message": "Hold the $BUTTON$ and drag a box over some of the links below. The links inside the box get a border and the box shows how many links and sites are selected.",
+		"placeholders": {
+			"button": {
+				"content": "$1"
+			}
+		}
+	},
+	"test_page_step_release": {
+		"message": "Release the mouse button to perform its action."
+	},
+	"test_page_step_menu": {
+		"message": "While drawing, click another mouse button to choose a different action: open in tabs or windows, copy, bookmark, download or move the selection."
+	},
+	"test_page_step_multi": {
+		"message": "Hold $KEY$ while releasing the mouse button to draw more boxes. Drawing over selected links deselects them. Release $KEY$ to perform the action.",
+		"placeholders": {
+			"key": {
+				"content": "$1"
+			}
+		}
+	},
+	"test_page_step_cancel": {
+		"message": "Press Esc to cancel the selection."
+	},
+	"test_page_your_actions": {
+		"message": "Your actions"
+	},
+	"test_page_try": {
+		"message": "Try it"
+	},
+	"test_page_websites": {
+		"message": "Websites"
+	},
+	"test_page_text": {
+		"message": "Links in text"
+	},
+	"pref_key_shift_firefox_hint": {
+		"message": "Firefox always shows its own context menu for Shift + right-click. Choose Ctrl or Alt if you select with the right mouse button."
+	},
+	"pref_bookmark_folder": {
+		"message": "Bookmark folder"
+	},
+	"pref_bookmark_folder_default": {
+		"message": "Browser default (Other Bookmarks)"
+	},
+	"pref_bookmark_ask_folder": {
+		"message": "Ask for a folder each time"
+	},
+	"bookmark_choose_folder": {
+		"message": "Choose where to save the $COUNT$ links. A folder named after this page will be created in it.",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"bookmark_use_as_default": {
+		"message": "Always use this folder and don't ask again"
 	}
 }

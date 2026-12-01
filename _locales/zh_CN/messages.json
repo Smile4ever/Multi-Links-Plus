@@ -65,9 +65,6 @@
 	"pref_delay": {
 		"message": "打开链接延迟秒数"
 	},
-	"pref_force_context_menu_cancellation": {
-		"message": "强制关闭弹出菜单"
-	},
 	"pref_subtab_right": {
 		"message": "右键"
 	},
@@ -174,5 +171,11 @@
 	},
 	"pref_preferences_title": {
 		"message": "Multi Links Plus 偏好设置"
+	},
+	"menu_options": {
+		"message": "选项"
+	},
+	"menu_test_page": {
+		"message": "测试页面"
 	}
 }

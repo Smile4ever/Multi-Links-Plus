@@ -65,9 +65,6 @@
 	"pref_delay": {
 		"message": "Vertraging bij links openen (seconden)"
 	},
-	"pref_force_context_menu_cancellation": {
-		"message": "Forceer context menu annulering"
-	},
 	"pref_subtab_right": {
 		"message": "Rechtse muisknop"
 	},
@@ -252,5 +249,80 @@
 	},
 	"pref_selection_preview": {
 		"message": "Voorbeeld"
+	},
+	"menu_options": {
+		"message": "Opties"
+	},
+	"menu_test_page": {
+		"message": "Testpagina"
+	},
+	"test_page_title": {
+		"message": "Multi Links Plus testpagina"
+	},
+	"test_page_disabled": {
+		"message": "Multi Links Plus is uitgeschakeld. Klik op de knop in de werkbalk om het in te schakelen."
+	},
+	"test_page_how": {
+		"message": "Hoe het werkt"
+	},
+	"test_page_step_draw": {
+		"message": "Houd de $BUTTON$ ingedrukt en sleep een kader over enkele links hieronder. De links in het kader krijgen een rand en het kader toont hoeveel links en sites geselecteerd zijn.",
+		"placeholders": {
+			"button": {
+				"content": "$1"
+			}
+		}
+	},
+	"test_page_step_release": {
+		"message": "Laat de muisknop los om de actie ervan uit te voeren."
+	},
+	"test_page_step_menu": {
+		"message": "Klik tijdens het slepen op een andere muisknop om een andere actie te kiezen: openen in tabbladen of vensters, kopiëren, bladwijzers maken, downloaden of de selectie verplaatsen."
+	},
+	"test_page_step_multi": {
+		"message": "Houd $KEY$ ingedrukt bij het loslaten van de muisknop om meer kaders te tekenen. Een kader over geselecteerde links deselecteert ze. Laat $KEY$ los om de actie uit te voeren.",
+		"placeholders": {
+			"key": {
+				"content": "$1"
+			}
+		}
+	},
+	"test_page_step_cancel": {
+		"message": "Druk op Esc om de selectie te annuleren."
+	},
+	"test_page_your_actions": {
+		"message": "Jouw acties"
+	},
+	"test_page_try": {
+		"message": "Probeer het"
+	},
+	"test_page_websites": {
+		"message": "Websites"
+	},
+	"test_page_text": {
+		"message": "Links in tekst"
+	},
+	"pref_key_shift_firefox_hint": {
+		"message": "Firefox toont bij Shift + rechterklik altijd zijn eigen contextmenu. Kies Ctrl of Alt als je met de rechtermuisknop selecteert."
+	},
+	"pref_bookmark_folder": {
+		"message": "Bladwijzermap"
+	},
+	"pref_bookmark_folder_default": {
+		"message": "Standaard van de browser (Andere bladwijzers)"
+	},
+	"pref_bookmark_ask_folder": {
+		"message": "Telkens naar een map vragen"
+	},
+	"bookmark_choose_folder": {
+		"message": "Kies waar de $COUNT$ links bewaard worden. Er wordt een map met de naam van deze pagina in aangemaakt.",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"bookmark_use_as_default": {
+		"message": "Altijd deze map gebruiken en niet meer vragen"
 	}
 }

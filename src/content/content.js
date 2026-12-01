@@ -194,15 +194,20 @@
 		if (a.checkVisibility && !a.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true }))
 			return null;
 
-		let rects = Array.from(a.getClientRects()).filter(r => r.width > 0 && r.height > 0);
-		if (!rects.length) {
-			// Links wrapping block or floated content can report empty boxes; use their descendants instead.
+		const rects = Array.from(a.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+		// Content can stick out of the link's own box (e.g. the title on Google, where the link has a fixed
+		// height) or the link can report no box at all when it wraps block or floated content.
+		const style = a.ownerDocument.defaultView.getComputedStyle(a);
+		if (a.firstElementChild && (!rects.length || (style.overflowX === "visible" && style.overflowY === "visible"))) {
+			const inside = r => rects.some(o => r.left >= o.left && r.right <= o.right && r.top >= o.top && r.bottom <= o.bottom);
+			let checked = 0;
 			for (const child of a.querySelectorAll("*")) {
-				const r = child.getBoundingClientRect();
-				if (r.width > 0 && r.height > 0)
-					rects.push(r);
-				if (rects.length >= 8)
+				if (++checked > 24)
 					break;
+				const r = child.getBoundingClientRect();
+				if (r.width > 0 && r.height > 0 && !inside(r) &&
+					(!child.checkVisibility || child.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true })))
+					rects.push(r);
 			}
 		}
 		if (!rects.length)
@@ -243,7 +248,7 @@
 				right: Math.max(u.right, r.right),
 				bottom: Math.max(u.bottom, r.bottom)
 			}));
-			out.push({ href, text: linkText(a), rects, box, smart: !!smart?.has(a) });
+			out.push({ href, text: linkText(a), rects, box, smart: !!smart?.has(a), el: a });
 		}
 
 		// Same-origin frames only; cross-origin frames are not accessible from here.
@@ -285,6 +290,25 @@
 		const viewport = { left: 0, top: 0, right: Infinity, bottom: Infinity };
 		collectFromDocument(document, { x: window.scrollX, y: window.scrollY }, viewport, links);
 		return links;
+	}
+
+	// Links can be added or moved between two boxes of a multi-selection (e.g. results loaded while scrolling).
+	// Measures them again and keeps the selection; links that have disappeared stay selected.
+	function refreshLinks() {
+		const fresh = collectLinks();
+		const index = new Map(fresh.map((l, i) => [l.el, i]));
+		const remap = i => {
+			const old = state.links[i];
+			if (!index.has(old.el)) {
+				index.set(old.el, fresh.length);
+				fresh.push(old);
+			}
+			return index.get(old.el);
+		};
+		state.committed = new Set([...state.committed].map(remap));
+		state.selected = new Set([...state.selected].map(remap));
+		state.links = fresh;
+		overlay.clearMarks();
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -365,6 +389,7 @@
 		.dialog label { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; }
 		.dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; }
 		.dialog button { font: inherit; padding: 4px 16px; }
+		.dialog select { display: block; width: 100%; margin: 0 0 12px; font: inherit; }
 		.toast { left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; }
 	`;
 
@@ -468,13 +493,17 @@
 			}
 		},
 
+		clearMarks() {
+			for (const mark of this.marks.values())
+				mark.remove();
+			this.marks.clear();
+		},
+
 		clear() {
 			this.closeMenu();
 			this.selection?.remove();
 			this.selection = this.label = null;
-			for (const mark of this.marks.values())
-				mark.remove();
-			this.marks.clear();
+			this.clearMarks();
 			if (this.host && !this.root.querySelector(".dialog, .toast"))
 				this.host.remove();
 		},
@@ -581,6 +610,62 @@
 				backdrop.addEventListener("click", () => done(false));
 				dialog.addEventListener("keydown", onKey, true);
 				yes.focus();
+			});
+		},
+
+		// Resolves with { folder, useAsDefault }, or null when cancelled.
+		chooseFolder(folders, selectedId, count) {
+			this.ensure();
+			return new Promise(resolve => {
+				const backdrop = this.el("div", "backdrop");
+				const dialog = this.el("div", "dialog");
+				dialog.setAttribute("role", "dialog");
+				const p = this.el("p");
+				p.textContent = msg("bookmark_choose_folder", [String(count)]);
+				const select = this.el("select");
+				select.setAttribute("aria-label", msg("pref_bookmark_folder"));
+				for (const f of folders) {
+					const option = this.el("option");
+					option.value = f.id;
+					option.textContent = "\u00a0\u00a0".repeat(f.depth) + (f.title || "\u2026");
+					select.appendChild(option);
+				}
+				// Chrome/Edge and Firefox ids of "Other bookmarks", the browser default.
+				const fallback = folders.find(f => f.id === "2" || f.id === "unfiled_____") ?? folders[0];
+				select.value = folders.some(f => f.id === selectedId) ? selectedId : fallback?.id ?? "";
+				const label = this.el("label");
+				const checkbox = this.el("input");
+				checkbox.type = "checkbox";
+				label.append(checkbox, document.createTextNode(msg("bookmark_use_as_default")));
+				const buttons = this.el("div", "buttons");
+				const ok = this.el("button");
+				ok.textContent = msg("pref_add_to_bookmarks");
+				const cancelButton = this.el("button");
+				cancelButton.textContent = msg("pref_cancel");
+				buttons.append(ok, cancelButton);
+				dialog.append(p, select, label, buttons);
+				this.root.append(backdrop, dialog);
+
+				const done = result => {
+					if (!dialog.isConnected)
+						return;
+					backdrop.remove();
+					dialog.remove();
+					if (!this.root.querySelector(".toast") && state.phase === "idle")
+						this.host.remove();
+					resolve(result);
+				};
+				dialog.addEventListener("keydown", e => {
+					e.stopPropagation();
+					if (e.key === "Escape")
+						done(null);
+					else if (e.key === "Enter" && e.target !== cancelButton)
+						done({ folder: select.value, useAsDefault: checkbox.checked });
+				}, true);
+				ok.addEventListener("click", () => done({ folder: select.value, useAsDefault: checkbox.checked }));
+				cancelButton.addEventListener("click", () => done(null));
+				backdrop.addEventListener("click", () => done(null));
+				select.focus();
 			});
 		},
 
@@ -864,10 +949,25 @@
 			case OP.BOOKMARKS: {
 				if (!openable.length)
 					break;
+				let parentId = settings.bookmarkFolder;
+				if (settings.bookmarkAskFolder) {
+					const list = await send({ type: "bookmark-folders" });
+					if (!list?.ok)
+						break;
+					const answer = await overlay.chooseFolder(list.folders, parentId, openable.length);
+					if (!answer)
+						break;
+					parentId = answer.folder;
+					const values = { bookmarkFolder: parentId };
+					if (answer.useAsDefault)
+						values.bookmarkAskFolder = false;
+					await MLP.saveSettings(values);
+				}
 				const folderTitle = document.title.trim() || location.hostname;
 				const res = await send({
 					type: "bookmark",
 					folderTitle,
+					parentId,
 					links: openable.map(l => ({ url: l.href, title: l.text }))
 				});
 				if (res?.ok)
@@ -968,8 +1068,6 @@
 			return;
 		if (isEditable(e.target))
 			return;
-		if (settings.forceContextMenuCancellation && e.target instanceof Element && e.target.closest("a, h1"))
-			return;
 		// Ignore clicks on the window scrollbars.
 		if (e.clientX >= document.documentElement.clientWidth || e.clientY >= document.documentElement.clientHeight)
 			return;
@@ -1000,6 +1098,8 @@
 						reset();
 						return;
 					}
+				} else {
+					refreshLinks();
 				}
 				getSelection()?.removeAllRanges();
 			}
@@ -1088,6 +1188,34 @@
 		}
 	}
 
+	function scrollableAncestor(el, dx, dy) {
+		for (; el instanceof Element && el !== document.documentElement && el !== document.body; el = el.parentElement) {
+			const style = getComputedStyle(el);
+			const canY = dy && /auto|scroll/.test(style.overflowY) && el.scrollHeight > el.clientHeight &&
+				(dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight);
+			const canX = dx && /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth &&
+				(dx < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth);
+			if (canY || canX)
+				return el;
+		}
+		return window;
+	}
+
+	// While the multi key is held during a selection, the wheel scrolls the page instead of doing what the
+	// browser does with that key (Ctrl: zoom, Shift: scroll sideways, Alt: history in Firefox).
+	function onWheel(e) {
+		if ((state.phase !== "drawing" && state.phase !== "between") || !isMultiKey(e))
+			return;
+		e.preventDefault();
+		e.stopPropagation();
+		const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
+			e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? document.documentElement.clientHeight : 1;
+		// Shift + wheel may already be turned into a horizontal delta by the browser.
+		const dy = (e.deltaY || (e.shiftKey ? e.deltaX : 0)) * unit;
+		const dx = (e.deltaY ? e.deltaX : 0) * unit;
+		scrollableAncestor(e.target, dx, dy).scrollBy(dx, dy);
+	}
+
 	function onBlur() {
 		if (state.phase === "drawing" || state.phase === "moving" || state.phase === "between")
 			cancel();
@@ -1105,5 +1233,6 @@
 	window.addEventListener("selectstart", onSelectStart, opts);
 	window.addEventListener("dragstart", onDragStart, opts);
 	window.addEventListener("scroll", onScroll, { passive: true });
+	window.addEventListener("wheel", onWheel, { capture: true, passive: false });
 	window.addEventListener("blur", onBlur);
 })();

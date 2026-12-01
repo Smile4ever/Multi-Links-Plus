@@ -12,7 +12,7 @@ const zlib = require("zlib");
 const ROOT = path.join(__dirname, "..");
 
 const COMMON_FILES = [
-	"_locales", "icons", "src/shared/settings.js", "src/content/content.js", "src/options",
+	"_locales", "icons", "src/shared/settings.js", "src/content/content.js", "src/options", "src/test-page",
 	"src/background/background.js"
 ];
 

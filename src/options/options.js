@@ -1,9 +1,10 @@
 (function () {
 	"use strict";
 
-	const { api, BUTTONS, OP, DEFAULTS, HELP_URL, DONATE_URL, msg } = MLP;
+	const { api, BUTTONS, OP, DEFAULTS, HELP_URL, DONATE_URL, TEST_PAGE, msg } = MLP;
 	const BUTTON_NAMES = { R: "right", M: "middle", L: "left" };
 	const isWindows = /Win/i.test(navigator.platform);
+	const IS_FIREFOX = api.runtime.getURL("").startsWith("moz-extension:");
 
 	let settings = { ...DEFAULTS };
 	let statusTimer = null;
@@ -58,10 +59,29 @@
 	}
 
 	function writeControl(el, value) {
-		if (el.type === "checkbox")
+		if (el.type === "checkbox") {
 			el.checked = !!value;
-		else
+		} else {
 			el.value = String(value);
+			// E.g. a bookmark folder that has been deleted.
+			if (el.tagName === "SELECT" && el.selectedIndex === -1)
+				el.selectedIndex = 0;
+		}
+	}
+
+	async function loadBookmarkFolders() {
+		const select = document.getElementById("bookmarkFolder");
+		try {
+			const res = await api.runtime.sendMessage({ type: "bookmark-folders" });
+			for (const f of res?.folders ?? []) {
+				const option = document.createElement("option");
+				option.value = f.id;
+				option.textContent = "\u00a0\u00a0".repeat(f.depth + 1) + (f.title || "\u2026");
+				select.appendChild(option);
+			}
+		} catch (err) {
+			console.warn("Multi Links Plus: could not list bookmark folders", err);
+		}
 	}
 
 	function render() {
@@ -75,6 +95,7 @@
 			el.disabled = !settings[el.dataset.enabledBy];
 		for (const el of document.querySelectorAll("[data-disabled-by]"))
 			el.disabled = !!settings[el.dataset.disabledBy];
+		document.getElementById("shift-hint").hidden = !(IS_FIREFOX && settings.multiKey === "shift");
 
 		for (const fieldset of document.querySelectorAll("#actions fieldset")) {
 			const op = Number(settings["operation" + fieldset.dataset.button]);
@@ -118,10 +139,12 @@
 		buildButtonSections("appearance-template", "appearance");
 		localize();
 
+		document.getElementById("test-page").href = TEST_PAGE;
 		document.getElementById("instructions").href = HELP_URL;
 		document.getElementById("donate").href = DONATE_URL;
 
 		settings = await MLP.loadSettings();
+		await loadBookmarkFolders();
 		render();
 
 		document.querySelector("main").addEventListener("change", onChange);

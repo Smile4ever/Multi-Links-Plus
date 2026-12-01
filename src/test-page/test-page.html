@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Multi Links Plus</title>
+	<link rel="icon" href="/icons/icon-32.png">
+	<link rel="stylesheet" href="/src/options/options.css">
+	<link rel="stylesheet" href="test-page.css">
+</head>
+<body>
+	<header>
+		<img src="/icons/icon-48.png" alt="" width="48" height="48">
+		<h1 data-i18n="test_page_title"></h1>
+		<nav>
+			<a id="options" href="/src/options/options.html" target="_blank" rel="noopener" data-i18n="menu_options"></a>
+		</nav>
+	</header>
+
+	<p id="disabled" class="warning" hidden data-i18n="test_page_disabled"></p>
+
+	<section>
+		<h2 data-i18n="test_page_how"></h2>
+		<ol>
+			<li id="step-draw"></li>
+			<li data-i18n="test_page_step_release"></li>
+			<li data-i18n="test_page_step_menu"></li>
+			<li id="step-multi"></li>
+			<li data-i18n="test_page_step_cancel"></li>
+		</ol>
+		<p class="hint platform-note" hidden data-i18n="pref_platform_note"></p>
+		<h3 data-i18n="test_page_your_actions"></h3>
+		<ul id="actions"></ul>
+	</section>
+
+	<section>
+		<h2 data-i18n="test_page_try"></h2>
+		<div class="columns">
+			<div>
+				<h3>Wikipedia</h3>
+				<ul class="links">
+					<li><a href="https://en.wikipedia.org/wiki/Antwerp">Antwerp</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Bruges">Bruges</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Brussels">Brussels</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Ghent">Ghent</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Leuven">Leuven</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Li%C3%A8ge">Liège</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Mechelen">Mechelen</a></li>
+					<li><a href="https://en.wikipedia.org/wiki/Namur">Namur</a></li>
+				</ul>
+			</div>
+			<div>
+				<h3 data-i18n="test_page_websites"></h3>
+				<ul class="links">
+					<li><a href="https://www.mozilla.org/">Mozilla</a></li>
+					<li><a href="https://www.chromium.org/">Chromium</a></li>
+					<li><a href="https://github.com/">GitHub</a></li>
+					<li><a href="https://www.w3.org/">W3C</a></li>
+					<li><a href="https://developer.mozilla.org/">MDN Web Docs</a></li>
+					<li><a href="https://www.wikipedia.org/">Wikipedia</a></li>
+				</ul>
+			</div>
+		</div>
+		<h3 data-i18n="test_page_text"></h3>
+		<p class="text">
+			The <a href="https://en.wikipedia.org/wiki/World_Wide_Web">World Wide Web</a> was invented by
+			<a href="https://en.wikipedia.org/wiki/Tim_Berners-Lee">Tim Berners-Lee</a> at
+			<a href="https://en.wikipedia.org/wiki/CERN">CERN</a> in 1989. Pages are written in
+			<a href="https://en.wikipedia.org/wiki/HTML">HTML</a>, styled with
+			<a href="https://en.wikipedia.org/wiki/CSS">CSS</a> and made interactive with
+			<a href="https://en.wikipedia.org/wiki/JavaScript">JavaScript</a>.
+		</p>
+	</section>
+
+	<script src="/src/shared/settings.js"></script>
+	<script src="test-page.js"></script>
+	<!-- Content scripts do not run on extension pages, so this page loads it itself. -->
+	<script src="/src/content/content.js"></script>
+</body>
+</html>

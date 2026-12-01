@@ -1,0 +1,52 @@
+ol {
+	padding-left: 24px;
+}
+
+li {
+	margin: 4px 0;
+}
+
+h3 {
+	font-size: 15px;
+	margin: 16px 0 8px;
+}
+
+.columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 12px 48px;
+}
+
+.links {
+	margin: 0;
+	padding-left: 20px;
+}
+
+.links a,
+.text a {
+	color: #0969da;
+}
+
+@media (prefers-color-scheme: dark) {
+	.links a,
+	.text a {
+		color: #4493f8;
+	}
+}
+
+.text {
+	max-width: 60ch;
+	line-height: 1.8;
+}
+
+.warning {
+	padding: 8px 12px;
+	border: 1px solid #d4a72c;
+	border-radius: 6px;
+	background: #fff8c5;
+	color: #3b2300;
+}
+
+.platform-note {
+	margin-left: 0;
+}

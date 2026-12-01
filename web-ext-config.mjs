@@ -5,6 +5,7 @@ export default {
 		"web-ext-config.mjs",
 		"README.md",
 		"CHANGELOG.md",
+		"docs",
 		"scripts",
 		"dist",
 		"web-ext-artifacts"

@@ -4,6 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Multi Links Plus</title>
+	<link rel="icon" href="/icons/icon-32.png">
 	<link rel="stylesheet" href="options.css">
 </head>
 <body>
@@ -11,6 +12,7 @@
 		<img src="/icons/icon-48.png" alt="" width="48" height="48">
 		<h1 data-i18n="pref_preferences_title"></h1>
 		<nav>
+			<a id="test-page" target="_blank" rel="noopener" data-i18n="menu_test_page"></a>
 			<a id="instructions" target="_blank" rel="noopener" data-i18n="pref_icon_instructions"></a>
 			<a id="donate" target="_blank" rel="noopener" data-i18n="pref_donate"></a>
 		</nav>
@@ -36,6 +38,7 @@
 					<option value="alt" data-i18n="pref_key_alt"></option>
 				</select>
 			</div>
+			<p class="hint" id="shift-hint" hidden data-i18n="pref_key_shift_firefox_hint"></p>
 			<label class="row"><input type="checkbox" data-setting="selectOnlyWithMultiKey"> <span data-i18n="pref_key_multiple_selection_only"></span></label>
 			<div class="row">
 				<label for="maxLinks" data-i18n="pref_max_number_links"></label>
@@ -66,7 +69,13 @@
 				<label for="delay" data-i18n="pref_delay"></label>
 				<input id="delay" type="number" min="0" max="60" step="1" data-setting="delay">
 			</div>
-			<label class="row"><input type="checkbox" data-setting="forceContextMenuCancellation"> <span data-i18n="pref_force_context_menu_cancellation"></span></label>
+			<div class="row">
+				<label for="bookmarkFolder" data-i18n="pref_bookmark_folder"></label>
+				<select id="bookmarkFolder" data-setting="bookmarkFolder">
+					<option value="" data-i18n="pref_bookmark_folder_default"></option>
+				</select>
+			</div>
+			<label class="row indent"><input type="checkbox" data-setting="bookmarkAskFolder"> <span data-i18n="pref_bookmark_ask_folder"></span></label>
 		</section>
 
 		<section>
