@@ -166,9 +166,6 @@
 	"pref_cancel": {
 		"message": "取消"
 	},
-	"pref_move_selection": {
-		"message": "移动选择范围边框"
-	},
 	"pref_preferences_title": {
 		"message": "Multi Links Plus 偏好设置"
 	},

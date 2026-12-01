@@ -16,18 +16,16 @@ Want to try it first? Right-click the Multi Links Plus button in the toolbar and
 ### More
 
 - **Choose another action**: while drawing, click another mouse button. A menu lets you open the links in tabs,
-  in windows or as tabs in a new window, copy them (4 formats), bookmark them, download them, move the
-  selection or cancel.
+  in windows or as tabs in a new window, copy them (4 formats), bookmark them, download them or
+  cancel.
 
   ![The operation menu](docs/screenshots/operation-menu.png)
 
 - **Multiple selections**: hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) while releasing the mouse button, then
   draw more boxes. Drawing over links that are already selected deselects them. Release <kbd>Ctrl</kbd> to perform
-  the action. The key can be changed to <kbd>Shift</kbd> or <kbd>Alt</kbd> in the options.
+  the action. In the options you can also use <kbd>Shift</kbd> and/or <kbd>Alt</kbd>, instead of or together with <kbd>Ctrl</kbd>.
 - **Bookmarks**: the links are saved in a new folder named after the page. You choose where to put that folder,
   and can make that choice the default.
-- **Move selection**: choose *Move selection* in the menu, drag the box with the left mouse button and release
-  to perform the action.
 - <kbd>Esc</kbd> cancels the selection.
 - The page scrolls automatically when you drag near the edge of the window.
 - **Smart selection**: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
@@ -67,7 +65,7 @@ Multi Links Plus 4 is a rewrite of the legacy Firefox add-on
 - **Right mouse button on macOS and Linux**: the context menu opens when the button is pressed, so selecting
   with the right mouse button isn't possible there. Use the middle or left mouse button instead.
 - **Shift + right mouse button in Firefox** always shows the browser's context menu; websites and extensions
-  can't prevent that. Use <kbd>Ctrl</kbd> or <kbd>Alt</kbd> as the key for multiple selections.
+  can't prevent that. Use <kbd>Ctrl</kbd> or <kbd>Alt</kbd> for multiple selections.
 - Links in frames of other websites can't be selected.
 - **Downloads** are saved to the browser's default download folder.
 - **Browser pages** (settings, extension stores, the PDF viewer, `view-source:`, …) don't allow extensions,

@@ -95,7 +95,7 @@
 			el.disabled = !settings[el.dataset.enabledBy];
 		for (const el of document.querySelectorAll("[data-disabled-by]"))
 			el.disabled = !!settings[el.dataset.disabledBy];
-		document.getElementById("shift-hint").hidden = !(IS_FIREFOX && settings.multiKey === "shift");
+		document.getElementById("shift-hint").hidden = !(IS_FIREFOX && settings.multiKeyShift);
 
 		for (const fieldset of document.querySelectorAll("#actions fieldset")) {
 			const op = Number(settings["operation" + fieldset.dataset.button]);

@@ -5,16 +5,19 @@
 * The status bar icon is replaced by the toolbar button: click it to enable or disable Multi Links Plus, right-click it for the options (Firefox), the test page, the instructions or to donate
 * Settings are stored in the browser's sync storage and are not migrated from the legacy preferences
 * New tabs open in the foreground by default (the first one is activated, the rest open next to it). Turn off "Activate new opened tab" to open them in the background
-* The default key for multiple selections is Ctrl (Cmd on macOS) instead of Shift, because Firefox always shows its own context menu for Shift + right-click. The options show a hint when Shift is used in Firefox
+* Ctrl, Shift and Alt can each be turned on as key for multiple selections. Ctrl (Cmd on macOS) is the default instead of Shift, because Firefox always shows its own context menu for Shift + right-click. The options show a hint when Shift is used in Firefox
 * While the key for multiple selections is held during a selection, the mouse wheel scrolls the page instead of zooming
 * Multiple selections: links that are added to the page between two boxes (e.g. search results loaded while scrolling) can be selected
 * Add to bookmarks: choose the folder in which the bookmarks folder is created, and optionally use it as the default. The default folder can be changed in the options
 * Removed the option "Force context menu cancellation"
+* Removed "Move selection" from the menu
 * New test page to try Multi Links Plus, available from the options page and the context menu of the toolbar button
 * The selection box lives in a closed shadow root, so page styles cannot break it
+* A link that wraps over several lines is outlined per line instead of with one big box
+* A link that is alone in its block (e.g. a list item or table cell) is selected when the box touches that block, even if the link is shorter than its neighbours
 * Links whose content sticks out of the link itself (such as the titles of Google search results) are selected and highlighted correctly
 * Smart selection: updated for the current result pages of Google, Bing, Yahoo and DuckDuckGo
 * New option to turn the "maximum number of links" confirmation on or off
 * Links in same-origin frames can be selected; links in cross-origin frames can't
-* Downloads are saved to the browser's default download folder
+* Downloads are saved to the browser's default download folder, with a file extension that matches the content (e.g. .html for web pages)
 * On macOS and Linux the context menu opens when the right mouse button is pressed, so use the middle or left mouse button there

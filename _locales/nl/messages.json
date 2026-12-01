@@ -30,10 +30,10 @@
 		"message": "Minimum tekstlengte zorgt ervoor dat links waarvan de tekst korter is dan het ingestelde minimum niet geopend worden."
 	},
 	"pref_key_multiple_selection": {
-		"message": "Toets voor meerdere selecties"
+		"message": "Toetsen voor meerdere selecties"
 	},
 	"pref_key_multiple_selection_only": {
-		"message": "Selecteer enkel indien deze toets is ingedrukt"
+		"message": "Selecteer enkel indien een van deze toetsen is ingedrukt"
 	},
 	"pref_max_number_links": {
 		"message": "Maximum aantal links"
@@ -165,9 +165,6 @@
 	},
 	"pref_cancel": {
 		"message": "Annuleren"
-	},
-	"pref_move_selection": {
-		"message": "Selectie verplaatsen"
 	},
 	"pref_preferences_title": {
 		"message": "Multi Links Plus voorkeuren"
@@ -303,7 +300,7 @@
 		"message": "Links in tekst"
 	},
 	"pref_key_shift_firefox_hint": {
-		"message": "Firefox toont bij Shift + rechterklik altijd zijn eigen contextmenu. Kies Ctrl of Alt als je met de rechtermuisknop selecteert."
+		"message": "Firefox toont bij Shift + rechterklik altijd zijn eigen contextmenu. Gebruik Ctrl of Alt als je met de rechtermuisknop selecteert."
 	},
 	"pref_bookmark_folder": {
 		"message": "Bladwijzermap"

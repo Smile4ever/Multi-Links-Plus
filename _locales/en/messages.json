@@ -30,10 +30,10 @@
 		"message": "Ensures that only links with a text length greater or equal to the set minimum are opened."
 	},
 	"pref_key_multiple_selection": {
-		"message": "Key for multiple selection"
+		"message": "Keys for multiple selection"
 	},
 	"pref_key_multiple_selection_only": {
-		"message": "Select only if this key is pressed"
+		"message": "Select only if one of these keys is pressed"
 	},
 	"pref_max_number_links": {
 		"message": "Maximum number of links"
@@ -165,9 +165,6 @@
 	},
 	"pref_cancel": {
 		"message": "Cancel"
-	},
-	"pref_move_selection": {
-		"message": "Move selection"
 	},
 	"pref_preferences_title": {
 		"message": "Multi Links Plus Preferences"
@@ -303,7 +300,7 @@
 		"message": "Links in text"
 	},
 	"pref_key_shift_firefox_hint": {
-		"message": "Firefox always shows its own context menu for Shift + right-click. Choose Ctrl or Alt if you select with the right mouse button."
+		"message": "Firefox always shows its own context menu for Shift + right-click. Use Ctrl or Alt if you select with the right mouse button."
 	},
 	"pref_bookmark_folder": {
 		"message": "Bookmark folder"

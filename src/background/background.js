@@ -61,9 +61,21 @@
 	api.runtime.onInstalled.addListener(() => {
 		createMenus();
 		refreshAction();
-		// Setting of the first 4.0.0 build, since removed.
-		api.storage.sync.remove("forceContextMenuCancellation");
+		migrateSettings();
 	});
+
+	// Settings of the first 4.0.0 build.
+	async function migrateSettings() {
+		const { multiKey } = await api.storage.sync.get("multiKey");
+		if (multiKey) {
+			await api.storage.sync.set({
+				multiKeyCtrl: multiKey === "ctrl",
+				multiKeyShift: multiKey === "shift",
+				multiKeyAlt: multiKey === "alt"
+			});
+		}
+		await api.storage.sync.remove(["multiKey", "forceContextMenuCancellation"]);
+	}
 
 	api.runtime.onStartup.addListener(() => {
 		createMenus();
@@ -165,11 +177,127 @@
 		return { count: links.length, folder: folderTitle };
 	}
 
+	const MIME_EXTENSIONS = {
+		"text/html": "html", "application/xhtml+xml": "xhtml", "text/plain": "txt", "text/css": "css",
+		"text/csv": "csv", "text/calendar": "ics", "text/javascript": "js", "application/javascript": "js",
+		"application/json": "json", "application/xml": "xml", "text/xml": "xml", "application/rss+xml": "rss",
+		"application/atom+xml": "atom", "application/pdf": "pdf", "application/rtf": "rtf", "application/epub+zip": "epub",
+		"application/zip": "zip", "application/x-zip-compressed": "zip", "application/gzip": "gz", "application/x-gzip": "gz",
+		"application/x-7z-compressed": "7z", "application/vnd.rar": "rar", "application/x-rar-compressed": "rar",
+		"application/x-tar": "tar", "application/msword": "doc", "application/vnd.ms-excel": "xls",
+		"application/vnd.ms-powerpoint": "ppt",
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+		"application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+		"application/vnd.oasis.opendocument.text": "odt", "application/vnd.oasis.opendocument.spreadsheet": "ods",
+		"application/vnd.oasis.opendocument.presentation": "odp", "application/x-msdownload": "exe",
+		"application/x-msi": "msi", "application/vnd.android.package-archive": "apk", "application/x-bittorrent": "torrent",
+		"application/x-xpinstall": "xpi", "application/wasm": "wasm",
+		"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/avif": "avif",
+		"image/svg+xml": "svg", "image/bmp": "bmp", "image/tiff": "tif", "image/x-icon": "ico",
+		"image/vnd.microsoft.icon": "ico", "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav",
+		"audio/x-wav": "wav", "audio/flac": "flac", "audio/aac": "aac", "audio/mp4": "m4a", "audio/webm": "weba",
+		"video/mp4": "mp4", "video/webm": "webm", "video/ogg": "ogv", "video/quicktime": "mov",
+		"video/x-matroska": "mkv", "video/x-msvideo": "avi", "font/woff": "woff", "font/woff2": "woff2",
+		"font/ttf": "ttf", "font/otf": "otf"
+	};
+	const KNOWN_EXTENSIONS = new Set([...Object.values(MIME_EXTENSIONS),
+		"htm", "jpeg", "jpe", "tiff", "tgz", "bz2", "xz", "mjs", "midi", "mid", "md", "iso", "dmg", "deb", "rpm", "jar"]);
+	const RESERVED_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+
+	function headerFilename(disposition) {
+		if (!disposition)
+			return "";
+		const extended = /filename\*\s*=\s*([^']*)'[^']*'([^;]+)/i.exec(disposition);
+		if (extended) {
+			try {
+				return decodeURIComponent(extended[2].trim().replace(/^"|"$/g, ""));
+			} catch {
+				// Fall back to the plain filename parameter.
+			}
+		}
+		const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(disposition);
+		return plain ? (plain[2] ?? plain[1]).trim() : "";
+	}
+
+	function urlFilename(url) {
+		const u = new URL(url);
+		const segment = u.pathname.split("/").filter(Boolean).pop() ?? "";
+		try {
+			return decodeURIComponent(segment) || u.hostname;
+		} catch {
+			return segment || u.hostname;
+		}
+	}
+
+	function sanitizeFilename(name) {
+		name = name.replace(/[\u0000-\u001f\u007f"*/:<>?\\|~]/g, "_").replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "");
+		if (RESERVED_NAME.test(name))
+			name = "_" + name;
+		if (name.length > 150) {
+			const ext = /\.[^.]{1,10}$/.exec(name)?.[0] ?? "";
+			name = name.slice(0, 150 - ext.length) + ext;
+		}
+		return name;
+	}
+
+	// Filename with an extension that matches the content: the URL of a web page usually has none.
+	function downloadFilename(url, contentType, disposition) {
+		let name = sanitizeFilename(headerFilename(disposition) || urlFilename(url));
+		const mime = (contentType ?? "").split(";")[0].trim().toLowerCase();
+		const ext = MIME_EXTENSIONS[mime];
+		const current = /\.([a-z0-9]{1,10})$/i.exec(name)?.[1].toLowerCase();
+		if (ext && (!current || !KNOWN_EXTENSIONS.has(current)))
+			name = (name || "download") + "." + ext;
+		return name || undefined;
+	}
+
+	async function responseHeaders(url) {
+		const get = async method => {
+			const controller = new AbortController();
+			const timer = setTimeout(() => controller.abort(), 10000);
+			try {
+				const res = await fetch(url, { method, credentials: "include", signal: controller.signal });
+				return res;
+			} finally {
+				clearTimeout(timer);
+				// Only the headers are needed.
+				if (method === "GET")
+					controller.abort();
+			}
+		};
+		let res = await get("HEAD");
+		if (!res.ok)
+			res = await get("GET");
+		return res.ok ? res.headers : null;
+	}
+
+	async function downloadUrl(url) {
+		let filename;
+		if (/^https?:/i.test(url)) {
+			try {
+				const headers = await responseHeaders(url);
+				if (headers)
+					filename = downloadFilename(url, headers.get("Content-Type"), headers.get("Content-Disposition"));
+			} catch (err) {
+				console.warn("Multi Links Plus: could not determine the file type of", url, err);
+			}
+		}
+		if (filename) {
+			try {
+				return await api.downloads.download({ url, filename, conflictAction: "uniquify" });
+			} catch (err) {
+				console.warn("Multi Links Plus: could not download as", filename, err);
+			}
+		}
+		return api.downloads.download({ url, conflictAction: "uniquify" });
+	}
+
 	async function downloadUrls(urls) {
 		let count = 0;
 		for (const url of urls) {
 			try {
-				await api.downloads.download({ url, conflictAction: "uniquify" });
+				await downloadUrl(url);
 				count++;
 			} catch (err) {
 				console.warn("Multi Links Plus: could not download", url, err);

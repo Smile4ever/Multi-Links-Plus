@@ -14,6 +14,8 @@
 	const DRAG_THRESHOLD = 4;
 	const AUTOSCROLL_EDGE = 20;
 	const IGNORED_KEYS = new Set(["End", "Home", "PageDown", "PageUp", " ", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]);
+	// Modifier keys repeat while held; they must not cancel a selection.
+	const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "AltGraph", "Meta", "OS"]);
 	const OPENABLE = /^(https?|ftp|file):/i;
 	const EOL = /Win/i.test(navigator.platform) ? "\r\n" : "\n";
 
@@ -34,7 +36,7 @@
 	});
 
 	const state = {
-		phase: "idle", // idle | drawing | between | menu | moveReady | moving
+		phase: "idle", // idle | drawing | between | menu
 		button: null,
 		key: null,
 		links: null,
@@ -45,8 +47,6 @@
 		lastClient: null,
 		dragged: false,
 		boxes: 0,
-		moveOrigin: null,
-		moveRect: null,
 		suppressContextMenu: false,
 		suppressClick: false
 	};
@@ -93,19 +93,15 @@
 	}
 
 	function isMultiKey(e) {
-		switch (settings.multiKey) {
-			case "ctrl": return e.ctrlKey || e.metaKey;
-			case "alt": return e.altKey;
-			default: return e.shiftKey;
-		}
+		return (settings.multiKeyCtrl && (e.ctrlKey || e.metaKey)) ||
+			(settings.multiKeyShift && e.shiftKey) ||
+			(settings.multiKeyAlt && e.altKey);
 	}
 
 	function isMultiKeyEvent(e) {
-		switch (settings.multiKey) {
-			case "ctrl": return e.key === "Control" || e.key === "Meta";
-			case "alt": return e.key === "Alt";
-			default: return e.key === "Shift";
-		}
+		return (settings.multiKeyCtrl && (e.key === "Control" || e.key === "Meta")) ||
+			(settings.multiKeyShift && e.key === "Shift") ||
+			(settings.multiKeyAlt && e.key === "Alt");
 	}
 
 	function isEditable(target) {
@@ -229,6 +225,58 @@
 		return boxes.length ? boxes : null;
 	}
 
+	// The block a link is in, when it contains nothing but that link (e.g. a list item or table cell): a box that
+	// touches the block also selects a link that is shorter than its neighbours.
+	// Merges rects that really overlap (e.g. an image sticking out of a link); wrapped lines stay separate.
+	function mergeOverlapping(rects) {
+		const out = rects.map(r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
+		for (let merged = true; merged;) {
+			merged = false;
+			for (let i = 0; i < out.length && !merged; i++) {
+				for (let j = i + 1; j < out.length; j++) {
+					const a = out[i], b = out[j];
+					if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) {
+						out[i] = { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
+						out.splice(j, 1);
+						merged = true;
+						break;
+					}
+				}
+			}
+		}
+		return out;
+	}
+
+	function measureRow(a, offset, frameClip, cache) {
+		const win = a.ownerDocument.defaultView;
+		let el = a.parentElement;
+		for (let depth = 0; el && depth < 3; depth++, el = el.parentElement) {
+			const display = win.getComputedStyle(el).display;
+			if (display !== "inline" && display !== "contents")
+				break;
+		}
+		if (!el || el === a.ownerDocument.body || el === a.ownerDocument.documentElement)
+			return null;
+		if (el.textContent.trim().length > a.textContent.trim().length + 3 || el.querySelectorAll("a[href]").length !== 1)
+			return null;
+		const r = el.getBoundingClientRect();
+		const lr = a.getBoundingClientRect();
+		// In a tall block (e.g. a paragraph with a fixed height) only widen the row, don't stretch it vertically.
+		const tall = r.height > Math.max(lr.height * 3, 48);
+		const row = tall
+			? { left: r.left, top: lr.top, right: r.right, bottom: lr.bottom }
+			: { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+		const visible = intersect(row, clipRectFor(a, frameClip, cache));
+		if (isEmpty(visible))
+			return null;
+		return {
+			left: visible.left + offset.x,
+			top: visible.top + offset.y,
+			right: visible.right + offset.x,
+			bottom: visible.bottom + offset.y
+		};
+	}
+
 	// offset: document coordinates of the viewport origin of doc; frameClip: visible area in doc's viewport coordinates.
 	function collectFromDocument(doc, offset, frameClip, out) {
 		const win = doc.defaultView;
@@ -248,7 +296,8 @@
 				right: Math.max(u.right, r.right),
 				bottom: Math.max(u.bottom, r.bottom)
 			}));
-			out.push({ href, text: linkText(a), rects, box, smart: !!smart?.has(a), el: a });
+			const row = measureRow(a, offset, frameClip, cache);
+			out.push({ href, text: linkText(a), rects, box, row, smart: !!smart?.has(a), el: a });
 		}
 
 		// Same-origin frames only; cross-origin frames are not accessible from here.
@@ -321,7 +370,8 @@
 		let result = new Set(state.committed);
 		if (state.rect && state.links) {
 			state.links.forEach((link, i) => {
-				if (intersects(link.box, state.rect) && link.rects.some(r => intersects(r, state.rect))) {
+				if ((intersects(link.box, state.rect) && link.rects.some(r => intersects(r, state.rect))) ||
+					(link.row && intersects(link.row, state.rect))) {
 					if (result.has(i))
 						result.delete(i);
 					else
@@ -335,8 +385,6 @@
 	}
 
 	function currentRect() {
-		if (state.phase === "moving" || state.phase === "moveReady")
-			return state.rect;
 		const p = docPoint(state.lastClient.x, state.lastClient.y);
 		return normalizeRect(state.start, p);
 	}
@@ -364,8 +412,8 @@
 	const OVERLAY_CSS = `
 		:host { all: initial; }
 		.layer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-		.selection, .mark { position: absolute; box-sizing: border-box; pointer-events: none; }
-		.selection.movable { pointer-events: auto; cursor: move; }
+		.selection, .mark, .mark > div { position: absolute; box-sizing: border-box; pointer-events: none; }
+		.mark { left: 0; top: 0; }
 		.label {
 			position: absolute; right: 0; bottom: 0; padding: 2px 6px; white-space: nowrap;
 			font: 11px/1.4 system-ui, sans-serif; color: #1a7f37; background: #fff;
@@ -461,7 +509,6 @@
 					height: (r.bottom - r.top) + "px",
 					outline: look.selection
 				});
-				this.selection.classList.toggle("movable", state.phase === "moveReady");
 				const sites = new Set([...state.selected].map(i => hostOf(state.links[i].href))).size;
 				this.label.textContent = msg("selection_status", [String(state.selected.size), String(sites)]);
 			} else if (this.selection) {
@@ -478,16 +525,20 @@
 			for (const i of state.selected) {
 				if (this.marks.has(i))
 					continue;
-				const b = state.links[i].box;
 				const mark = this.el("div", "mark");
-				Object.assign(mark.style, {
-					position: "absolute",
-					left: b.left + "px",
-					top: b.top + "px",
-					width: (b.right - b.left) + "px",
-					height: (b.bottom - b.top) + "px",
-					outline: look.link
-				});
+				// A link that wraps over several lines gets one outline per line, not one big box.
+				for (const b of mergeOverlapping(state.links[i].rects)) {
+					const part = document.createElement("div");
+					Object.assign(part.style, {
+						position: "absolute",
+						left: b.left + "px",
+						top: b.top + "px",
+						width: (b.right - b.left) + "px",
+						height: (b.bottom - b.top) + "px",
+						outline: look.link
+					});
+					mark.appendChild(part);
+				}
 				this.layer.appendChild(mark);
 				this.marks.set(i, mark);
 			}
@@ -546,13 +597,11 @@
 			);
 			copy.appendChild(sub);
 
-			const canMove = state.committed.size === 0 && state.boxes <= 1;
 			menu.append(
 				copy,
 				item(msg("pref_add_to_bookmarks"), () => chooseOperation(OP.BOOKMARKS)),
 				item(msg("pref_download_links"), () => chooseOperation(OP.DOWNLOAD)),
 				this.el("div", "separator"),
-				item(msg("pref_move_selection"), startMoveSelection, !canMove),
 				item(msg("pref_cancel"), cancel)
 			);
 
@@ -712,9 +761,7 @@
 			rect: null,
 			lastClient: null,
 			dragged: false,
-			boxes: 0,
-			moveOrigin: null,
-			moveRect: null
+			boxes: 0
 		});
 	}
 
@@ -733,7 +780,7 @@
 
 	function endBox(e) {
 		stopAutoScroll();
-		if (state.dragged || state.phase === "moving") {
+		if (state.dragged) {
 			state.suppressClick = true;
 			if (state.button === 2)
 				state.suppressContextMenu = true;
@@ -760,12 +807,6 @@
 
 	function chooseOperation(op, copyFormat) {
 		finish(op, copyFormat);
-	}
-
-	function startMoveSelection() {
-		overlay.closeMenu();
-		state.phase = "moveReady";
-		overlay.render();
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -991,22 +1032,6 @@
 		state.suppressContextMenu = false;
 		state.suppressClick = false;
 
-		if (state.phase === "moveReady") {
-			const p = docPoint(e.clientX, e.clientY);
-			const r = state.rect;
-			if (e.button === 0 && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom) {
-				e.preventDefault();
-				e.stopPropagation();
-				state.phase = "moving";
-				state.button = 0;
-				state.moveOrigin = p;
-				state.moveRect = { ...r };
-			} else {
-				cancel();
-			}
-			return;
-		}
-
 		if (isOwnUi(e))
 			return;
 
@@ -1105,15 +1130,6 @@
 			}
 			scheduleRender();
 			updateAutoScroll();
-		} else if (state.phase === "moving") {
-			const p = docPoint(e.clientX, e.clientY);
-			const size = docSize();
-			const r = state.moveRect;
-			const w = r.right - r.left, h = r.bottom - r.top;
-			const left = Math.max(0, Math.min(r.left + p.x - state.moveOrigin.x, size.width - w));
-			const top = Math.max(0, Math.min(r.top + p.y - state.moveOrigin.y, size.height - h));
-			state.rect = { left, top, right: left + w, bottom: top + h };
-			scheduleRender();
 		}
 	}
 
@@ -1122,15 +1138,12 @@
 			return;
 		if (state.phase === "drawing" && e.button === state.button) {
 			endBox(e);
-		} else if (state.phase === "moving" && e.button === 0) {
-			e.preventDefault();
-			endBox(e);
 		}
 	}
 
 	function onContextMenu(e) {
-		if (state.suppressContextMenu || state.phase === "menu" || state.phase === "moveReady" ||
-			state.phase === "moving" || state.phase === "between" || (state.phase === "drawing" && state.dragged)) {
+		if (state.suppressContextMenu || state.phase === "menu" ||
+			state.phase === "between" || (state.phase === "drawing" && state.dragged)) {
 			e.preventDefault();
 			e.stopPropagation();
 			state.suppressContextMenu = false;
@@ -1160,18 +1173,19 @@
 			cancel();
 			return;
 		}
-		if (isMultiKeyEvent(e) || IGNORED_KEYS.has(e.key) || state.phase === "menu")
+		if (MODIFIER_KEYS.has(e.key) || IGNORED_KEYS.has(e.key) || state.phase === "menu")
 			return;
 		cancel();
 	}
 
 	function onKeyUp(e) {
-		if (state.phase === "between" && isMultiKeyEvent(e))
+		// Finish when the last held key for multiple selections is released.
+		if (state.phase === "between" && isMultiKeyEvent(e) && !isMultiKey(e))
 			finish();
 	}
 
 	function onSelectStart(e) {
-		if (state.phase === "drawing" || state.phase === "moving")
+		if (state.phase === "drawing")
 			e.preventDefault();
 	}
 
@@ -1217,7 +1231,7 @@
 	}
 
 	function onBlur() {
-		if (state.phase === "drawing" || state.phase === "moving" || state.phase === "between")
+		if (state.phase === "drawing" || state.phase === "between")
 			cancel();
 	}
 

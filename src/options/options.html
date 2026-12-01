@@ -31,12 +31,10 @@
 			</div>
 			<p class="hint" data-i18n="pref_minimum_text_length_description"></p>
 			<div class="row">
-				<label for="multiKey" data-i18n="pref_key_multiple_selection"></label>
-				<select id="multiKey" data-setting="multiKey">
-					<option value="shift" data-i18n="pref_key_shift"></option>
-					<option value="ctrl" data-i18n="pref_key_ctrl"></option>
-					<option value="alt" data-i18n="pref_key_alt"></option>
-				</select>
+				<span data-i18n="pref_key_multiple_selection"></span>
+				<label><input type="checkbox" data-setting="multiKeyCtrl"> <span data-i18n="pref_key_ctrl"></span></label>
+				<label><input type="checkbox" data-setting="multiKeyShift"> <span data-i18n="pref_key_shift"></span></label>
+				<label><input type="checkbox" data-setting="multiKeyAlt"> <span data-i18n="pref_key_alt"></span></label>
 			</div>
 			<p class="hint" id="shift-hint" hidden data-i18n="pref_key_shift_firefox_hint"></p>
 			<label class="row"><input type="checkbox" data-setting="selectOnlyWithMultiKey"> <span data-i18n="pref_key_multiple_selection_only"></span></label>

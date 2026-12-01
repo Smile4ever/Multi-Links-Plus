@@ -38,7 +38,9 @@
 		minimumTextLength: false,
 		minimumTextLengthValue: 5,
 		// Not Shift: Firefox always shows its own context menu for Shift + right-click.
-		multiKey: "ctrl",
+		multiKeyCtrl: true,
+		multiKeyShift: false,
+		multiKeyAlt: false,
 		selectOnlyWithMultiKey: false,
 		maxLinks: 40,
 		maxConfirm: true,

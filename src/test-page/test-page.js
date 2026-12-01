@@ -6,6 +6,11 @@
 	const OPERATIONS = ["pref_noaction", "pref_open_in_tabs", "pref_open_in_windows", "pref_open_as_tabs_in_window",
 		"pref_copy_to_clipboard", "pref_add_to_bookmarks", "pref_download_links"];
 
+	function multiKeys(settings) {
+		const keys = ["ctrl", "shift", "alt"].filter(k => settings["multiKey" + k[0].toUpperCase() + k.slice(1)]);
+		return keys.map(k => msg("pref_key_" + k)).join(" / ");
+	}
+
 	function render(settings) {
 		document.getElementById("disabled").hidden = settings.activated;
 
@@ -13,7 +18,9 @@
 		const first = BUTTONS.find(b => Number(settings["operation" + b]) > 0) ?? "R";
 		document.getElementById("step-draw").textContent =
 			msg("test_page_step_draw", msg("pref_subtab_" + BUTTON_NAMES[first]).toLowerCase());
-		document.getElementById("step-multi").textContent = msg("test_page_step_multi", msg("pref_key_" + settings.multiKey));
+		const keys = multiKeys(settings);
+		document.getElementById("step-multi").hidden = !keys;
+		document.getElementById("step-multi").textContent = msg("test_page_step_multi", keys);
 
 		const list = document.getElementById("actions");
 		list.textContent = "";
