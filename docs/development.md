@@ -48,6 +48,8 @@ pull request to `main`. On a push to `main` with a version in `manifest.json` th
 that tag and a GitHub release with both zips. The release notes come from the section of that version in
 `CHANGELOG.md` (`node scripts/changelog.js <version>`), so add that section before raising the version.
 
+The texts and screenshots for addons.mozilla.org and the Chrome Web Store are in [store-listing.md](store-listing.md).
+
 ## Project structure
 
 | Path | Purpose |

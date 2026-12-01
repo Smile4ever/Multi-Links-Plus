@@ -274,7 +274,7 @@
 		"message": "Release the mouse button to perform its action."
 	},
 	"test_page_step_menu": {
-		"message": "While drawing, click another mouse button to choose a different action: open in tabs or windows, copy, bookmark, download or move the selection."
+		"message": "While drawing, click another mouse button to choose a different action: open in tabs or windows, copy, bookmark or download."
 	},
 	"test_page_step_multi": {
 		"message": "Hold $KEY$ while releasing the mouse button to draw more boxes. Drawing over selected links deselects them. Release $KEY$ to perform the action.",

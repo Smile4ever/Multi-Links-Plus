@@ -274,7 +274,7 @@
 		"message": "Laat de muisknop los om de actie ervan uit te voeren."
 	},
 	"test_page_step_menu": {
-		"message": "Klik tijdens het slepen op een andere muisknop om een andere actie te kiezen: openen in tabbladen of vensters, kopiëren, bladwijzers maken, downloaden of de selectie verplaatsen."
+		"message": "Klik tijdens het slepen op een andere muisknop om een andere actie te kiezen: openen in tabbladen of vensters, kopiëren, bladwijzers maken of downloaden."
 	},
 	"test_page_step_multi": {
 		"message": "Houd $KEY$ ingedrukt bij het loslaten van de muisknop om meer kaders te tekenen. Een kader over geselecteerde links deselecteert ze. Laat $KEY$ los om de actie uit te voeren.",
