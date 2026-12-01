@@ -53,6 +53,8 @@
 		alwaysCopy: false,
 		alwaysCopyFormat: COPY.URLS_TITLES,
 		blockSameLinks: false,
+		// Needs the optional "history" permission, which the options page requests when this is turned on.
+		skipVisitedLinks: false,
 		reverseOrder: false,
 		delay: 0,
 

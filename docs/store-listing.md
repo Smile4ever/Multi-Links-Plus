@@ -115,5 +115,6 @@ Permission justifications:
 | `downloads` | "Download links" downloads the selected links. |
 | `contextMenus` | The menu of the toolbar button: options, test page, instructions and donate. |
 | `clipboardWrite` | "Copy to clipboard" copies the selected links. |
+| `history` (optional) | Only requested when the user turns on "Only open links that haven't been visited yet": checks which selected links are in the browsing history, so those can be skipped. The history is not stored or sent anywhere. |
 
 Data usage: Multi Links Plus doesn't collect any user data.

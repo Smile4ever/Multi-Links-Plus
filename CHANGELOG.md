@@ -2,6 +2,10 @@
 ==================
 * New action "Ask what to do": when you release the mouse button (or the key for multiple selections), the menu asks what to do with the selected links, so you can't open many links by accident
 * Checkboxes and radio buttons can be selected: a box over them checks them (or unchecks checkboxes that are all checked). Also works when the page hides the real inputs and draws its own, as in Materialize or survey tools
+* New option "Only open links that haven't been visited yet": opening links in tabs or windows skips the links in your browsing history. If all selected links have been visited, all of them are opened. The browser asks for permission to read the history when you turn it on
+* Sorting alphanumerically by URL compares every number as a number, so vol-1-20 now comes before vol-2-1 and vol-10-2
+* The test page has a list of links to try sorting
+* Chinese (Simplified): translated everything that was added in Multi Links Plus 4 (until now shown in English) and corrected translations that no longer matched the English text
 
 4.0.0 (2026-12-01)
 ==================

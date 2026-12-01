@@ -6,7 +6,7 @@
 		"message": "高级"
 	},
 	"pref_tab_actions": {
-		"message": "动作"
+		"message": "操作"
 	},
 	"pref_tab_appearance": {
 		"message": "样式"
@@ -15,13 +15,13 @@
 		"message": "智能选择"
 	},
 	"pref_smart_selection_description": {
-		"message": "开启智能选择后，可在搜索引擎网站只打开搜索结果链接"
+		"message": "开启智能选择后，在搜索引擎网站上只选择搜索结果链接"
 	},
 	"pref_open_as_related_tabs": {
 		"message": "在当前标签页右侧打开新标签页"
 	},
 	"pref_enable_alphanumeric_sorting": {
-		"message": "按网址的字母顺序"
+		"message": "按网址的字母数字顺序排序"
 	},
 	"pref_minimum_text_length": {
 		"message": "最小文本长度"
@@ -30,10 +30,10 @@
 		"message": "确保只打开文字长度大于或等于设定最小值的链接。"
 	},
 	"pref_key_multiple_selection": {
-		"message": "批量打开的组合键"
+		"message": "多重选择的按键"
 	},
 	"pref_key_multiple_selection_only": {
-		"message": "仅在按下组合键时启用"
+		"message": "仅在按下其中一个按键时才进行选择"
 	},
 	"pref_max_number_links": {
 		"message": "最多打开链接数量"
@@ -59,6 +59,12 @@
 	"pref_block_same_links": {
 		"message": "自动过滤重复链接"
 	},
+	"pref_skip_visited_links": {
+		"message": "仅打开尚未访问过的链接"
+	},
+	"pref_skip_visited_links_description": {
+		"message": "开启时会请求读取浏览历史记录的权限。适用于在标签页或窗口中打开链接。如果所有选中的链接都已访问过，则全部打开。"
+	},
 	"pref_reverse_order": {
 		"message": "按倒序打开"
 	},
@@ -78,19 +84,19 @@
 		"message": "无操作"
 	},
 	"pref_open_in_tabs": {
-		"message": "在当前窗口打开全部标签页"
+		"message": "在新标签页中打开"
 	},
 	"pref_open_in_tabs_activate": {
 		"message": "激活新标签页"
 	},
 	"pref_open_in_windows": {
-		"message": "每一个标签页均在独立窗口打开"
+		"message": "在新窗口中打开"
 	},
 	"pref_open_in_windows_activate": {
 		"message": "激活新窗口"
 	},
 	"pref_open_as_tabs_in_window": {
-		"message": "在一个新窗口中打开全部标签页"
+		"message": "在一个新窗口中以标签页打开"
 	},
 	"pref_copy_to_clipboard": {
 		"message": "复制到剪贴板"
@@ -100,6 +106,12 @@
 	},
 	"pref_download_links": {
 		"message": "下载链接"
+	},
+	"pref_ask_action": {
+		"message": "询问要执行的操作"
+	},
+	"pref_ask_note": {
+		"message": "松开鼠标按键后，会弹出菜单询问如何处理选中的链接。"
 	},
 	"pref_selection_color": {
 		"message": "选择范围边框颜色"
@@ -169,10 +181,185 @@
 	"pref_preferences_title": {
 		"message": "Multi Links Plus 偏好设置"
 	},
+	"extension_name": {
+		"message": "Multi Links Plus"
+	},
+	"extension_description": {
+		"message": "框选多个链接，一次性打开、复制、添加书签或下载。"
+	},
+	"action_title_on": {
+		"message": "Multi Links Plus 已启用（点击以停用）"
+	},
+	"action_title_off": {
+		"message": "Multi Links Plus 已停用（点击以启用）"
+	},
+	"selection_status_controls": {
+		"message": "$COUNT$ 个复选框/单选按钮",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"selection_status": {
+		"message": "$COUNT$ 个链接，$SITES$ 个网站",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			},
+			"sites": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_max_confirm": {
+		"message": "链接数量超过上限时请求确认"
+	},
+	"pref_max_action": {
+		"message": "超过上限时仍然打开链接（不询问）"
+	},
+	"copied_links": {
+		"message": "已将 $COUNT$ 个链接复制到剪贴板",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"copy_failed": {
+		"message": "无法将链接复制到剪贴板"
+	},
+	"skipped_visited_links": {
+		"message": "已跳过 $COUNT$ 个已访问的链接",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"all_links_visited": {
+		"message": "所有链接均已访问过，因此全部打开"
+	},
+	"bookmarked_links": {
+		"message": "已将 $COUNT$ 个链接添加到书签文件夹“$FOLDER$”",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			},
+			"folder": {
+				"content": "$2"
+			}
+		}
+	},
+	"pref_saved": {
+		"message": "设置已保存"
+	},
+	"pref_download_note": {
+		"message": "链接将保存到浏览器的默认下载文件夹。"
+	},
+	"pref_platform_note": {
+		"message": "在 macOS 和 Linux 上，按下鼠标右键时就会弹出右键菜单，因此无法用右键进行选择。请改用中键或左键。"
+	},
+	"pref_key_shift": {
+		"message": "Shift"
+	},
+	"pref_key_ctrl": {
+		"message": "Ctrl"
+	},
+	"pref_key_alt": {
+		"message": "Alt"
+	},
+	"pref_copy_format": {
+		"message": "剪贴板格式"
+	},
+	"pref_default_action": {
+		"message": "默认操作"
+	},
+	"pref_selection_preview": {
+		"message": "预览"
+	},
 	"menu_options": {
 		"message": "选项"
 	},
 	"menu_test_page": {
 		"message": "测试页面"
+	},
+	"test_page_title": {
+		"message": "Multi Links Plus 测试页面"
+	},
+	"test_page_disabled": {
+		"message": "Multi Links Plus 已停用。点击其工具栏按钮即可启用。"
+	},
+	"test_page_how": {
+		"message": "使用方法"
+	},
+	"test_page_step_draw": {
+		"message": "按住$BUTTON$，在下方的链接上拖出一个选框。框内的链接会显示边框，选框上会显示已选中的链接数和网站数。",
+		"placeholders": {
+			"button": {
+				"content": "$1"
+			}
+		}
+	},
+	"test_page_step_release": {
+		"message": "松开鼠标按键即可执行对应的操作。"
+	},
+	"test_page_step_menu": {
+		"message": "拖动时，点击另一个鼠标按键可选择其他操作：在标签页或窗口中打开、复制、添加书签或下载。"
+	},
+	"test_page_step_multi": {
+		"message": "松开鼠标按键时按住 $KEY$，即可继续框选更多区域。框选已选中的链接会取消选中。松开 $KEY$ 即执行操作。",
+		"placeholders": {
+			"key": {
+				"content": "$1"
+			}
+		}
+	},
+	"test_page_step_cancel": {
+		"message": "按 Esc 取消选择。"
+	},
+	"test_page_your_actions": {
+		"message": "你的操作设置"
+	},
+	"test_page_try": {
+		"message": "试一试"
+	},
+	"test_page_websites": {
+		"message": "网站"
+	},
+	"test_page_controls": {
+		"message": "复选框和单选按钮"
+	},
+	"test_page_text": {
+		"message": "文本中的链接"
+	},
+	"test_page_sorting": {
+		"message": "排序"
+	},
+	"test_page_sorting_hint": {
+		"message": "开启“按网址的字母数字顺序排序”并复制这些链接。每个数字都按数值大小排序：第 1 卷第 3 部分、1-20、2-1、2-6、2-10、3-13、3-15 和 10-2。"
+	},
+	"pref_key_shift_firefox_hint": {
+		"message": "按住 Shift 并点击右键时，Firefox 总是会显示自己的右键菜单。如果使用右键进行选择，请改用 Ctrl 或 Alt。"
+	},
+	"pref_bookmark_folder": {
+		"message": "书签文件夹"
+	},
+	"pref_bookmark_folder_default": {
+		"message": "浏览器默认（其他书签）"
+	},
+	"pref_bookmark_ask_folder": {
+		"message": "每次都询问文件夹"
+	},
+	"bookmark_choose_folder": {
+		"message": "选择保存这 $COUNT$ 个链接的位置。将在其中创建一个以此页面命名的文件夹。",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"bookmark_use_as_default": {
+		"message": "始终使用此文件夹，不再询问"
 	}
 }

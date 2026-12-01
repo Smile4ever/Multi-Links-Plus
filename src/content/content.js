@@ -978,24 +978,28 @@
 	// Operations (port of ManageLinks)
 	// ---------------------------------------------------------------------------------------------
 
+	// Natural sort: every run of digits is compared as a number, so vol-1-20 comes before vol-2-1 and vol-10-2.
+	const urlCollator = new Intl.Collator(undefined, { numeric: true });
+
 	function sortAlphaNum(a, b) {
-		const aInt = parseInt(a.href, 10);
-		const bInt = parseInt(b.href, 10);
-		if (isNaN(aInt) && isNaN(bInt)) {
-			const aA = a.href.replace(/[^a-zA-Z]/g, "");
-			const bA = b.href.replace(/[^a-zA-Z]/g, "");
-			if (aA === bA) {
-				const aN = parseInt(a.href.replace(/[^0-9]/g, ""), 10);
-				const bN = parseInt(b.href.replace(/[^0-9]/g, ""), 10);
-				return aN === bN ? 0 : aN > bN ? 1 : -1;
-			}
-			return aA > bA ? 1 : -1;
+		return urlCollator.compare(a.href, b.href);
+	}
+
+	// Opening operations skip links that are in the browser history (needs the optional "history" permission).
+	// When every link has been visited, all of them are opened.
+	async function skipVisited(items) {
+		const res = await send({ type: "unvisited", urls: items.map(l => l.href) });
+		if (!res?.ok || !res.unvisited)
+			return items;
+		const unvisited = new Set(res.unvisited);
+		const remaining = items.filter(l => unvisited.has(l.href));
+		if (!remaining.length) {
+			overlay.toast(msg("all_links_visited"));
+			return items;
 		}
-		if (isNaN(aInt))
-			return 1;
-		if (isNaN(bInt))
-			return -1;
-		return aInt > bInt ? 1 : -1;
+		if (remaining.length < items.length)
+			overlay.toast(msg("skipped_visited_links", [String(items.length - remaining.length)]));
+		return remaining;
 	}
 
 	function formatLinks(items, format) {
@@ -1059,6 +1063,9 @@
 			return;
 
 		op = op ?? settings["operation" + key];
+
+		if (settings.skipVisitedLinks && (op === OP.TABS || op === OP.WINDOWS || op === OP.TABS_IN_WINDOW))
+			items = await skipVisited(items);
 
 		if (items.length > settings.maxLinks && op !== OP.COPY && op !== OP.BOOKMARKS) {
 			if (settings.maxConfirm) {

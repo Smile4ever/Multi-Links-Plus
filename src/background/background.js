@@ -306,6 +306,15 @@
 		return { count };
 	}
 
+	// The URLs that are not in the browser history, or null without the optional "history" permission.
+	async function unvisitedUrls(urls) {
+		if (!api.history || !(await api.permissions.contains({ permissions: ["history"] })))
+			return { unvisited: null };
+		const visited = await Promise.all(urls.map(url =>
+			api.history.getVisits({ url }).then(visits => visits.length > 0, () => false)));
+		return { unvisited: urls.filter((url, i) => !visited[i]) };
+	}
+
 	async function handleMessage(message, sender) {
 		const tab = sender.tab;
 		switch (message?.type) {
@@ -325,6 +334,8 @@
 				return bookmarkFolders();
 			case "download":
 				return downloadUrls(message.urls);
+			case "unvisited":
+				return unvisitedUrls(message.urls);
 			case "open-options":
 				await api.runtime.openOptionsPage();
 				return {};

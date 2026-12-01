@@ -42,6 +42,9 @@
 		"contextMenus",
 		"clipboardWrite"
 	],
+	"optional_permissions": [
+		"history"
+	],
 	"minimum_chrome_version": "121",
 	"browser_specific_settings": {
 		"gecko": {

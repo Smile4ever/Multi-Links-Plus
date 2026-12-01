@@ -43,7 +43,8 @@ By default only the right mouse button is used. Turn off *Activate new opened ta
 background.
 
 Other options: the key for multiple selections, a maximum number of links (with a confirmation), sorting,
-reversing the order, a delay between links, always copying to the clipboard and more.
+reversing the order, a delay between links, only opening links that haven't been visited yet, always copying
+to the clipboard and more.
 
 ![The options page](docs/screenshots/options.png)
 

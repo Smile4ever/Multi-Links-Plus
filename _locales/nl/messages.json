@@ -59,6 +59,12 @@
 	"pref_block_same_links": {
 		"message": "Voorkom meerdere keren openen van dezelfde links binnen één selectie"
 	},
+	"pref_skip_visited_links": {
+		"message": "Alleen links openen die nog niet bezocht zijn"
+	},
+	"pref_skip_visited_links_description": {
+		"message": "Vraagt toestemming om je browsegeschiedenis te lezen. Geldt voor het openen van links in tabbladen of vensters. Als alle geselecteerde links al bezocht zijn, worden ze allemaal geopend."
+	},
 	"pref_reverse_order": {
 		"message": "Links openen in omgekeerde volgorde"
 	},
@@ -223,6 +229,17 @@
 	"copy_failed": {
 		"message": "De links konden niet naar het klembord gekopieerd worden"
 	},
+	"skipped_visited_links": {
+		"message": "$COUNT$ bezochte links overgeslagen",
+		"placeholders": {
+			"count": {
+				"content": "$1"
+			}
+		}
+	},
+	"all_links_visited": {
+		"message": "Alle links zijn al bezocht, dus ze worden allemaal geopend"
+	},
 	"bookmarked_links": {
 		"message": "$COUNT$ links als bladwijzer opgeslagen in map \"$FOLDER$\"",
 		"placeholders": {
@@ -315,6 +332,12 @@
 	},
 	"test_page_text": {
 		"message": "Links in tekst"
+	},
+	"test_page_sorting": {
+		"message": "Sorteren"
+	},
+	"test_page_sorting_hint": {
+		"message": "Zet \"Alfanumeriek sorteren op URL\" aan en kopieer deze links. Elk getal wordt als getal gesorteerd: volume 1 deel 3, 1-20, 2-1, 2-6, 2-10, 3-13, 3-15 en 10-2."
 	},
 	"pref_key_shift_firefox_hint": {
 		"message": "Firefox toont bij Shift + rechterklik altijd zijn eigen contextmenu. Gebruik Ctrl of Alt als je met de rechtermuisknop selecteert."

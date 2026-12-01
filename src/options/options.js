@@ -6,8 +6,12 @@
 	const isWindows = /Win/i.test(navigator.platform);
 	const IS_FIREFOX = api.runtime.getURL("").startsWith("moz-extension:");
 
+	const HISTORY = { permissions: ["history"] };
+
 	let settings = { ...DEFAULTS };
 	let statusTimer = null;
+	// skipVisitedLinks is synced between devices, the optional history permission is not.
+	let hasHistory = false;
 
 	function buildButtonSections(templateId, containerId) {
 		const template = document.getElementById(templateId);
@@ -85,8 +89,11 @@
 	}
 
 	function render() {
-		for (const el of document.querySelectorAll("[data-setting]"))
-			writeControl(el, settings[el.dataset.setting]);
+		for (const el of document.querySelectorAll("[data-setting]")) {
+			const key = el.dataset.setting;
+			// Without the permission the option has no effect, so show it as off.
+			writeControl(el, key === "skipVisitedLinks" ? settings[key] && hasHistory : settings[key]);
+		}
 		updateDependents();
 	}
 
@@ -127,6 +134,19 @@
 			return;
 		const key = el.dataset.setting;
 		const value = readControl(el);
+		if (key === "skipVisitedLinks") {
+			if (value) {
+				// Must be requested while handling the user's click, so before any other await.
+				hasHistory = await api.permissions.request(HISTORY).catch(() => false);
+				if (!hasHistory) {
+					el.checked = false;
+					return;
+				}
+			} else {
+				await api.permissions.remove(HISTORY).catch(() => {});
+				hasHistory = false;
+			}
+		}
 		writeControl(el, value);
 		settings[key] = value;
 		updateDependents();
@@ -144,13 +164,24 @@
 		document.getElementById("donate").href = DONATE_URL;
 
 		settings = await MLP.loadSettings();
+		hasHistory = await api.permissions.contains(HISTORY);
 		await loadBookmarkFolders();
 		render();
+
+		// The permission can also be granted or revoked in the browser's add-on manager.
+		const onPermissions = async () => {
+			hasHistory = await api.permissions.contains(HISTORY);
+			render();
+		};
+		api.permissions.onAdded.addListener(onPermissions);
+		api.permissions.onRemoved.addListener(onPermissions);
 
 		document.querySelector("main").addEventListener("change", onChange);
 
 		document.getElementById("reset").addEventListener("click", async () => {
 			await MLP.resetSettings();
+			await api.permissions.remove(HISTORY).catch(() => {});
+			hasHistory = false;
 			settings = { ...DEFAULTS };
 			render();
 			showStatus(msg("pref_saved"));
