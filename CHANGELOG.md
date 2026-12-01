@@ -2,8 +2,8 @@
 =====
 * New action "Ask what to do": when you release the mouse button (or the key for multiple selections), the menu asks what to do with the selected links, so you can't open many links by accident
 
-4.0.0
-=====
+4.0.0 (2026-12-01)
+==================
 * Manifest V3 rewrite of the legacy Firefox add-on (3.9.3, Firefox 52 and older). The same code base runs in Chrome, Edge and Firefox.
 * Requirements: Firefox 121 or newer, or Chrome 121 or newer
 * The status bar icon is replaced by the toolbar button: click it to enable or disable Multi Links Plus, right-click it for the options (Firefox), the test page, the instructions or to donate
