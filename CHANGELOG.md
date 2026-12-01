@@ -1,3 +1,7 @@
+4.1.0
+=====
+* New action "Ask what to do": when you release the mouse button (or the key for multiple selections), the menu asks what to do with the selected links, so you can't open many links by accident
+
 4.0.0
 =====
 * Manifest V3 rewrite of the legacy Firefox add-on (3.9.3, Firefox 52 and older). The same code base runs in Chrome, Edge and Firefox.

@@ -4,7 +4,7 @@
 	const { api, BUTTONS, msg } = MLP;
 	const BUTTON_NAMES = { R: "right", M: "middle", L: "left" };
 	const OPERATIONS = ["pref_noaction", "pref_open_in_tabs", "pref_open_in_windows", "pref_open_as_tabs_in_window",
-		"pref_copy_to_clipboard", "pref_add_to_bookmarks", "pref_download_links"];
+		"pref_copy_to_clipboard", "pref_add_to_bookmarks", "pref_download_links", "pref_ask_action"];
 
 	function multiKeys(settings) {
 		const keys = ["ctrl", "shift", "alt"].filter(k => settings["multiKey" + k[0].toUpperCase() + k.slice(1)]);

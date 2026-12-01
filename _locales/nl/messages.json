@@ -101,6 +101,12 @@
 	"pref_download_links": {
 		"message": "Links downloaden"
 	},
+	"pref_ask_action": {
+		"message": "Vragen wat te doen"
+	},
+	"pref_ask_note": {
+		"message": "Wanneer je de muisknop loslaat, vraagt een menu wat er met de geselecteerde links moet gebeuren."
+	},
 	"pref_selection_color": {
 		"message": "Selectiekleur"
 	},

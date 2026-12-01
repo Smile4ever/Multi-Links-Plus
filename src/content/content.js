@@ -801,8 +801,25 @@
 			state.selected = state.committed;
 			overlay.render();
 		} else {
-			finish();
+			complete(e.clientX, e.clientY);
 		}
+	}
+
+	// Performs the action of the mouse button, or shows the operation menu when that action is "Ask what to do".
+	function complete(x, y) {
+		if (Number(settings["operation" + state.key]) !== OP.ASK) {
+			finish();
+			return;
+		}
+		const selected = computeSelection();
+		if (!selected.size) {
+			reset();
+			return;
+		}
+		state.selected = selected;
+		state.phase = "menu";
+		overlay.render();
+		overlay.openMenu(x, y);
 	}
 
 	function chooseOperation(op, copyFormat) {
@@ -1181,7 +1198,7 @@
 	function onKeyUp(e) {
 		// Finish when the last held key for multiple selections is released.
 		if (state.phase === "between" && isMultiKeyEvent(e) && !isMultiKey(e))
-			finish();
+			complete(state.lastClient?.x ?? innerWidth / 2, state.lastClient?.y ?? innerHeight / 2);
 	}
 
 	function onSelectStart(e) {

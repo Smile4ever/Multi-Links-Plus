@@ -101,6 +101,12 @@
 	"pref_download_links": {
 		"message": "Download links"
 	},
+	"pref_ask_action": {
+		"message": "Ask what to do"
+	},
+	"pref_ask_note": {
+		"message": "When you release the mouse button, a menu asks what to do with the selected links."
+	},
 	"pref_selection_color": {
 		"message": "Selection color"
 	},

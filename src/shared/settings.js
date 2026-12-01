@@ -18,7 +18,9 @@
 		TABS_IN_WINDOW: 3,
 		COPY: 4,
 		BOOKMARKS: 5,
-		DOWNLOAD: 6
+		DOWNLOAD: 6,
+		// Shows the operation menu when the selection is done.
+		ASK: 7
 	});
 
 	const COPY = Object.freeze({

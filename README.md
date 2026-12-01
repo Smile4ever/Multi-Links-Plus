@@ -21,6 +21,8 @@ Want to try it first? Right-click the Multi Links Plus button in the toolbar and
 
   ![The operation menu](docs/screenshots/operation-menu.png)
 
+- **Ask what to do**: choose this action for a mouse button in the options to always get the menu when you
+  release the button, so you never open a lot of links by accident.
 - **Multiple selections**: hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) while releasing the mouse button, then
   draw more boxes. Drawing over links that are already selected deselects them. Release <kbd>Ctrl</kbd> to perform
   the action. In the options you can also use <kbd>Shift</kbd> and/or <kbd>Alt</kbd>, instead of or together with <kbd>Ctrl</kbd>.
