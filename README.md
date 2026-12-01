@@ -31,14 +31,14 @@ Want to try it first? Right-click the Multi Links Plus button in the toolbar and
 - <kbd>Esc</kbd> cancels the selection.
 - The page scrolls automatically when you drag near the edge of the window.
 - **Smart selection**: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
-- **Toolbar button**: click it to enable or disable Multi Links Plus. Right-click it for the options, the test
-  page, the instructions or to donate.
+- **Toolbar button**: click it to enable or disable Multi Links Plus. Right-click it for the options, the
+  instructions or to donate.
 
 ## Options
 
 Every mouse button (left, middle, right) has its own action and its own colors and styles.
-By default only the right mouse button is used, and new tabs open in the foreground: turn off
-*Activate new opened tab* to open them in the background.
+By default only the right mouse button is used. Turn off *Activate new opened tab* to open new tabs in the
+background.
 
 Other options: the key for multiple selections, a maximum number of links (with a confirmation), sorting,
 reversing the order, a delay between links, always copying to the clipboard and more.
@@ -57,14 +57,10 @@ Multi Links Plus 4 is a rewrite of the legacy Firefox add-on
 (itself based on Multi Links by Grizzly Ape) for current versions of Firefox, Chrome and Edge.
 
 - The status bar icon is replaced by the toolbar button.
-- The default key for multiple selections is <kbd>Ctrl</kbd> instead of <kbd>Shift</kbd>.
-- You can choose the bookmark folder.
-- The option "Force context menu cancellation" is removed.
-- Settings are not taken over from the legacy add-on.
+- The default key for multiple selections is <kbd>Ctrl</kbd> instead of <kbd>Shift</kbd> (see the known
+  limitations), and the option "Force context menu cancellation" is removed.
 - New tabs open in the foreground by default.
-- The search engines for smart selection were updated for their current result pages.
-- New option to turn the "maximum number of links" confirmation on or off.
-- Links in frames of the same website can be selected; links in frames of other websites can't.
+- Settings are not taken over from the legacy add-on.
 
 ## Known limitations
 
@@ -72,6 +68,7 @@ Multi Links Plus 4 is a rewrite of the legacy Firefox add-on
   with the right mouse button isn't possible there. Use the middle or left mouse button instead.
 - **Shift + right mouse button in Firefox** always shows the browser's context menu; websites and extensions
   can't prevent that. Use <kbd>Ctrl</kbd> or <kbd>Alt</kbd> as the key for multiple selections.
+- Links in frames of other websites can't be selected.
 - **Downloads** are saved to the browser's default download folder.
 - **Browser pages** (settings, extension stores, the PDF viewer, `view-source:`, …) don't allow extensions,
   so selecting links isn't possible there.
