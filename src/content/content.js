@@ -304,12 +304,33 @@
 
 	const CONTROL_SELECTOR = "input[type=checkbox], input[type=radio]";
 
+	// Some surveys draw the control as input + label > i, without linking the label to the input.
+	function adjacentIndicator(input) {
+		const label = input.nextElementSibling;
+		if (input.labels?.length || label?.localName !== "label" || label.hasAttribute("for") || label.control)
+			return null;
+		const icon = label.firstElementChild;
+		if (icon?.localName !== "i" || label.children.length !== 1 || label.textContent.trim() || !isRendered(label, false))
+			return null;
+		if (isRendered(icon, true) && hasArea(icon))
+			return icon;
+		if (hasArea(label))
+			return label;
+		// A pseudo-element can paint the icon without giving either element a measurable box.
+		const cell = label.parentElement;
+		return cell && cell.querySelectorAll(CONTROL_SELECTOR).length === 1 &&
+			cell.ownerDocument.defaultView.getComputedStyle(cell).cursor === "pointer" ? cell : null;
+	}
+
 	// Checkboxes and radio buttons are often hidden and replaced by a styled label (e.g. Materialize), so the
 	// labels count as the control as well.
 	function measureControl(input, offset, frameClip, cache) {
 		const inputRects = isRendered(input, true) ? toDocRects(input, offset, frameClip, cache) : [];
 		const rects = [...inputRects];
 		const indicators = [];
+		const adjacent = adjacentIndicator(input);
+		if (adjacent)
+			indicators.push(...toDocRects(adjacent, offset, frameClip, cache));
 		for (const label of input.labels ?? []) {
 			if (isRendered(label, false))
 				rects.push(...toDocRects(label, offset, frameClip, cache));
@@ -936,9 +957,9 @@
 		if (!input.isConnected || input.matches(":disabled") || input.checked === checked)
 			return;
 		// Styled controls can be hidden or only a pixel wide; send the press to their visible label.
-		const target = isRendered(input, true) && hasArea(input)
+		const target = adjacentIndicator(input) ?? (isRendered(input, true) && hasArea(input)
 			? input
-			: [...(input.labels ?? [])].find(l => isRendered(l, false) && hasArea(l)) ?? input;
+			: [...(input.labels ?? [])].find(l => isRendered(l, false) && hasArea(l)) ?? input);
 		const r = target.getBoundingClientRect();
 		const win = target.ownerDocument.defaultView;
 		const init = {

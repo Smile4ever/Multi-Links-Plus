@@ -37,6 +37,7 @@ Want to try it first? Right-click the Multi Links Plus button in the toolbar and
   if all selected checkboxes were already checked, they are unchecked instead. Every radio button counts, but
   only the first one in each group is checked. Shrinking the box or pressing Escape restores the previous answers
   for controls removed from the selection.
+  Selection also recognizes survey grids that draw the checkbox or radio icon in a separate label next to the input.
 - **Smart selection**: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
 - **Toolbar button**: click it to open the options. On a website, right-click the button and choose
   **Disable on this domain** to stop selections on that exact hostname (`example.com` and `www.example.com`

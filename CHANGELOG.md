@@ -1,3 +1,7 @@
+Unreleased
+==========
+* Drag selection now recognizes checkboxes and radio buttons in survey grids that draw the visible icon in a separate label next to the input
+
 4.2.0 (2026-12-07)
 ==================
 * Duplicate URLs now open only once per selection by default. An explicitly saved preference is preserved
