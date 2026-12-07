@@ -15,7 +15,7 @@
 	const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 	// ---------------------------------------------------------------------------------------------
-	// Toolbar button: toggles the extension on and off (replaces the legacy status bar icon).
+	// Toolbar button and its context menu.
 	// ---------------------------------------------------------------------------------------------
 
 	async function updateAction(activated) {
@@ -28,10 +28,7 @@
 		await updateAction(activated);
 	}
 
-	api.action.onClicked.addListener(async () => {
-		const { activated } = await api.storage.sync.get({ activated: DEFAULTS.activated });
-		await api.storage.sync.set({ activated: !activated });
-	});
+	api.action.onClicked.addListener(() => api.runtime.openOptionsPage());
 
 	api.storage.onChanged.addListener((changes, area) => {
 		if (area === "sync" && "activated" in changes)
@@ -40,6 +37,10 @@
 
 	async function createMenus() {
 		await api.contextMenus.removeAll();
+		api.contextMenus.create({
+			id: "disable-domain", title: msg("menu_disable_domain"), contexts: ["action"],
+			documentUrlPatterns: ["http://*/*", "https://*/*"]
+		});
 		if (IS_FIREFOX)
 			api.contextMenus.create({ id: "options", title: msg("menu_options"), contexts: ["action"] });
 		api.contextMenus.create({ id: "test-page", title: msg("menu_test_page"), contexts: ["action"] });
@@ -47,8 +48,16 @@
 		api.contextMenus.create({ id: "donate", title: msg("pref_donate"), contexts: ["action"] });
 	}
 
-	api.contextMenus.onClicked.addListener(info => {
-		if (info.menuItemId === "options")
+	api.contextMenus.onClicked.addListener(async (info, tab) => {
+		if (info.menuItemId === "disable-domain") {
+			const url = tab?.url || info.pageUrl;
+			if (!url || !/^https?:\/\//i.test(url))
+				return;
+			const domain = new URL(url).hostname;
+			const { disabledDomains } = await api.storage.sync.get({ disabledDomains: [] });
+			if (!disabledDomains.includes(domain))
+				await MLP.saveSettings({ disabledDomains: [...disabledDomains, domain].sort() });
+		} else if (info.menuItemId === "options")
 			api.runtime.openOptionsPage();
 		else if (info.menuItemId === "test-page")
 			api.tabs.create({ url: api.runtime.getURL(TEST_PAGE) });

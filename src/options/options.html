@@ -13,14 +13,22 @@
 		<h1 data-i18n="pref_preferences_title"></h1>
 		<nav>
 			<a id="test-page" target="_blank" rel="noopener" data-i18n="menu_test_page"></a>
-			<a id="instructions" target="_blank" rel="noopener" data-i18n="pref_icon_instructions"></a>
 			<a id="donate" target="_blank" rel="noopener" data-i18n="pref_donate"></a>
 		</nav>
 	</header>
 
 	<main>
+		<p class="guide-invitation"><span data-i18n="pref_instructions_invitation"></span>
+			<a id="instructions" target="_blank" rel="noopener" data-i18n="pref_icon_instructions"></a></p>
 		<section>
 			<h2 data-i18n="pref_tab_general"></h2>
+			<p id="disabled-warning" role="status" hidden data-i18n="pref_disabled_warning"></p>
+			<label class="row"><input type="checkbox" data-setting="activated"> <span data-i18n="pref_activated"></span></label>
+			<div id="domain-exceptions" hidden>
+				<label for="disabled-domain" data-i18n="pref_disabled_domains"></label>
+				<select id="disabled-domain"></select>
+				<button type="button" id="enable-domain" data-i18n="pref_enable_domain"></button>
+			</div>
 			<label class="row"><input type="checkbox" data-setting="smartSelection"> <span data-i18n="pref_smart_selection"></span></label>
 			<p class="hint" data-i18n="pref_smart_selection_description"></p>
 			<label class="row"><input type="checkbox" data-setting="openAsRelatedTabs"> <span data-i18n="pref_open_as_related_tabs"></span></label>

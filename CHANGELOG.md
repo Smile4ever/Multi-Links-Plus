@@ -1,3 +1,12 @@
+4.2.0 (2026-12-07)
+==================
+* Duplicate URLs now open only once per selection by default. An explicitly saved preference is preserved
+* The options page invites you to read the Instructions for selecting links and using shortcuts
+* Clicking the toolbar button opens the options. Right-click it and choose “Disable on this domain” to turn off selection on the current hostname. Disabled domains sync with your preferences and can be re-enabled in the options
+* Checkboxes and radio buttons now update while you drag. Shrink the box to restore answers that leave the selection, or press Escape to restore them all. Every selected radio button is counted, but only the first in each group is checked
+* Hidden checkboxes and radio buttons can now be activated through their visible labels
+* Opening a selection clicks special links such as `moz-extension://`, `chrome-extension://` and `mailto:` on the page. Ordinary web links in the same selection still open in the requested tabs or windows
+
 4.1.0 (2026-12-01)
 ==================
 * New action "Ask what to do": when you release the mouse button (or the key for multiple selections), the menu asks what to do with the selected links, so you can't open many links by accident

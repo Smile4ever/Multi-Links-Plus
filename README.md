@@ -10,6 +10,8 @@ Works in Firefox, Chrome and Edge.
 1. Hold the **right mouse button** and drag a box over the links you want.
    The selected links get a border and the box shows how many links (and sites) are selected.
 2. Release the button to perform the action of that mouse button: by default the links open in new tabs.
+   For special links such as `moz-extension://`, `chrome-extension://` or `mailto:`, opening clicks the
+   original link instead. The page and browser handle it as they would a normal click.
 
 Want to try it first? Right-click the Multi Links Plus button in the toolbar and choose **Test page**.
 
@@ -31,16 +33,25 @@ Want to try it first? Right-click the Multi Links Plus button in the toolbar and
 - <kbd>Esc</kbd> cancels the selection.
 - The page scrolls automatically when you drag near the edge of the window.
 - **Checkboxes and radio buttons**: a box over checkboxes or radio buttons (forms, surveys) checks them instead of
-  opening links. Checkboxes that are all checked already are unchecked; one radio button per group is checked.
+  opening links. Each control in the box is counted and outlined while you drag. The form updates immediately:
+  if all selected checkboxes were already checked, they are unchecked instead. Every radio button counts, but
+  only the first one in each group is checked. Shrinking the box or pressing Escape restores the previous answers
+  for controls removed from the selection.
 - **Smart selection**: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
-- **Toolbar button**: click it to enable or disable Multi Links Plus. Right-click it for the options, the
-  instructions or to donate.
+- **Toolbar button**: click it to open the options. On a website, right-click the button and choose
+  **Disable on this domain** to stop selections on that exact hostname (`example.com` and `www.example.com`
+  are separate). The change applies to open tabs without reloading and syncs when browser sync is enabled.
+  To undo it, open **Options → General**, select the hostname under **Disabled domains** and click **Re-enable**.
+  Turning off **Enable Multi Links Plus** in the options affects all websites and asks for confirmation first.
+  A warning above that setting stays visible until you turn it back on.
 
 ## Options
 
 Every mouse button (left, middle, right) has its own action and its own colors and styles.
 By default only the right mouse button is used. Turn off *Activate new opened tab* to open new tabs in the
 background.
+
+By default, the same URL is opened only once per selection. You can turn this off in the advanced options.
 
 Other options: the key for multiple selections, a maximum number of links (with a confirmation), sorting,
 reversing the order, a delay between links, only opening links that haven't been visited yet, always copying

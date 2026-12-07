@@ -28,11 +28,14 @@
 		{ host: /(^|\.)duckduckgo\.com$/, path: /^\//, selector: "a[data-testid='result-title-a']" }
 	];
 
-	let settings = { ...DEFAULTS };
+	let settings = { ...DEFAULTS, activated: false };
 	MLP.loadSettings().then(s => { settings = s; });
 	api.storage.onChanged.addListener((changes, area) => {
-		if (area === "sync")
+		if (area === "sync") {
 			applyChanges(settings, changes);
+			if (state.phase !== "idle" && !enabledHere())
+				cancel();
+		}
 	});
 
 	const state = {
@@ -42,6 +45,7 @@
 		links: null,
 		committed: new Set(),
 		selected: new Set(),
+		controlPreview: new Map(),
 		start: null,
 		rect: null,
 		lastClient: null,
@@ -54,6 +58,10 @@
 	// ---------------------------------------------------------------------------------------------
 	// Helpers
 	// ---------------------------------------------------------------------------------------------
+
+	function enabledHere() {
+		return settings.activated && !settings.disabledDomains.includes(location.hostname);
+	}
 
 	function docPoint(clientX, clientY) {
 		return { x: clientX + window.scrollX, y: clientY + window.scrollY };
@@ -107,7 +115,7 @@
 	function isEditable(target) {
 		if (!(target instanceof Element))
 			return false;
-		return target.isContentEditable || !!target.closest("input, textarea, select");
+		return target.isContentEditable || !!target.closest("input:not([type=checkbox]):not([type=radio]), textarea, select");
 	}
 
 	function isOwnUi(e) {
@@ -299,15 +307,19 @@
 	// Checkboxes and radio buttons are often hidden and replaced by a styled label (e.g. Materialize), so the
 	// labels count as the control as well.
 	function measureControl(input, offset, frameClip, cache) {
-		const parts = [];
-		if (isRendered(input, true))
-			parts.push(input);
+		const inputRects = isRendered(input, true) ? toDocRects(input, offset, frameClip, cache) : [];
+		const rects = [...inputRects];
+		const indicators = [];
 		for (const label of input.labels ?? []) {
 			if (isRendered(label, false))
-				parts.push(label);
+				rects.push(...toDocRects(label, offset, frameClip, cache));
+			// A full-width label may draw the hidden control as a separate, textless span.
+			const icon = label.firstElementChild;
+			if (!inputRects.length && icon?.localName === "span" && !icon.textContent.trim() && isRendered(icon, true))
+				indicators.push(...toDocRects(icon, offset, frameClip, cache));
 		}
-		const rects = parts.flatMap(el => toDocRects(el, offset, frameClip, cache));
-		return rects.length ? rects : null;
+		rects.push(...indicators);
+		return { rects, markRects: indicators.length ? indicators : rects };
 	}
 
 	// The table cell or list item that holds nothing but this control, so a box that touches the cell selects it.
@@ -325,10 +337,10 @@
 
 	function collectControls(doc, offset, frameClip, cache, out) {
 		for (const input of doc.querySelectorAll(CONTROL_SELECTOR)) {
-			if (input.disabled)
+			if (input.matches(":disabled"))
 				continue;
-			const rects = measureControl(input, offset, frameClip, cache);
-			if (!rects)
+			const { rects, markRects } = measureControl(input, offset, frameClip, cache);
+			if (!rects.length)
 				continue;
 			const box = rects.reduce((u, r) => ({
 				left: Math.min(u.left, r.left),
@@ -337,7 +349,7 @@
 				bottom: Math.max(u.bottom, r.bottom)
 			}));
 			const row = measureControlRow(input, offset, frameClip, cache);
-			out.push({ href: null, text: controlText(input), rects, box, row, smart: false, control: true, el: input });
+			out.push({ href: null, text: controlText(input), rects, markRects, box, row, smart: false, control: true, el: input });
 		}
 	}
 
@@ -444,18 +456,18 @@
 				}
 			});
 		}
-		if (settings.smartSelection && [...result].some(i => state.links[i].smart))
-			result = new Set([...result].filter(i => state.links[i].smart));
 		// A box with checkboxes or radio buttons in it selects those (e.g. a form or survey), not the links.
 		if ([...result].some(i => state.links[i].control))
-			result = onePerRadioGroup([...result].filter(i => state.links[i].control));
+			return new Set([...result].filter(i => state.links[i].control));
+		if (settings.smartSelection && [...result].some(i => state.links[i].smart))
+			result = new Set([...result].filter(i => state.links[i].smart));
 		return result;
 	}
 
 	// Only one radio button of a group can be checked: keep the first one of each group.
 	function onePerRadioGroup(indices) {
 		const groups = new Map();
-		return new Set(indices.sort((a, b) => a - b).filter(i => {
+		return indices.sort((a, b) => a - b).filter(i => {
 			const input = state.links[i].el;
 			if (input.type !== "radio" || !input.name)
 				return true;
@@ -467,7 +479,7 @@
 				return false;
 			names.add(input.name);
 			return true;
-		}));
+		});
 	}
 
 	function selectionIsControls(indices) {
@@ -480,18 +492,20 @@
 	}
 
 	let renderPending = false;
-	function scheduleRender() {
+	function updateDrawing() {
+		if (!state.dragged)
+			return;
+		state.rect = currentRect();
+		state.selected = computeSelection();
+		// Apply the form change in the input event itself. Only painting may wait for a frame.
+		previewControls(state.selected);
 		if (renderPending)
 			return;
 		renderPending = true;
 		requestAnimationFrame(() => {
 			renderPending = false;
-			if (state.phase === "idle")
-				return;
 			if (state.phase === "drawing" && state.dragged)
-				state.rect = currentRect();
-			state.selected = computeSelection();
-			overlay.render();
+				overlay.render();
 		});
 	}
 
@@ -600,10 +614,12 @@
 					outline: look.selection
 				});
 				const selected = [...state.selected];
-				const sites = new Set(selected.map(i => hostOf(state.links[i].href))).size;
-				this.label.textContent = selectionIsControls(selected)
-					? msg("selection_status_controls", String(selected.length))
-					: msg("selection_status", [String(selected.length), String(sites)]);
+				this.label.hidden = selected.length === 0;
+				if (!this.label.hidden) {
+					this.label.textContent = selectionIsControls(selected)
+						? msg("selection_status_controls", String(selected.length))
+						: msg("selection_status", [String(selected.length), String(new Set(selected.map(i => hostOf(state.links[i].href))).size)]);
+				}
 			} else if (this.selection) {
 				this.selection.remove();
 				this.selection = this.label = null;
@@ -620,7 +636,8 @@
 					continue;
 				const mark = this.el("div", "mark");
 				// A link that wraps over several lines gets one outline per line, not one big box.
-				for (const b of mergeOverlapping(state.links[i].rects)) {
+				const link = state.links[i];
+				for (const b of mergeOverlapping(link.markRects ?? link.rects)) {
 					const part = document.createElement("div");
 					Object.assign(part.style, {
 						position: "absolute",
@@ -843,6 +860,7 @@
 	function reset() {
 		stopAutoScroll();
 		overlay.clear();
+		state.controlPreview.clear();
 		Object.assign(state, {
 			phase: "idle",
 			button: null,
@@ -859,6 +877,7 @@
 	}
 
 	function cancel() {
+		previewControls([]);
 		reset();
 	}
 
@@ -867,24 +886,84 @@
 		const links = indices.map(i => state.links[i]);
 		const controls = selectionIsControls(indices);
 		const key = state.key;
+		previewControls(indices);
 		reset();
-		if (controls)
-			toggleControls(links.map(l => l.el));
-		else if (links.length)
+		if (!controls && links.length)
 			manageLinks(links, key, op, copyFormat);
 	}
 
-	// Checks all selected checkboxes, or unchecks them when they are all checked already, and checks the
-	// selected radio buttons. click() makes the page see the change like a real click.
-	function toggleControls(inputs) {
-		const boxes = inputs.filter(el => el.type === "checkbox");
-		const check = boxes.some(el => !el.checked);
-		for (const el of inputs) {
-			if (!el.isConnected || el.disabled)
+	// Count every hit, but only activate the first radio in each group. Remember the original answer
+	// (which may be outside the box) so shrinking or cancelling the drag restores it.
+	function previewControls(indices) {
+		const preview = state.controlPreview;
+		const hits = [...indices].filter(i => state.links[i].control);
+		const inputs = new Set(onePerRadioGroup(hits).map(i => state.links[i].el));
+		for (const [el, original] of preview) {
+			if (inputs.has(el))
 				continue;
-			if (el.type === "checkbox" ? el.checked !== check : !el.checked)
-				el.click();
+			preview.delete(el);
+			if (el.type === "checkbox") {
+				clickControl(el, original);
+			} else if (original?.isConnected && !original.checked) {
+				if (original.matches(":disabled"))
+					original.checked = true;
+				else
+					clickControl(original, true);
+			} else if (!original && el.isConnected && el.checked) {
+				// An initially unanswered radio group cannot be cleared with click().
+				el.checked = false;
+				el.dispatchEvent(new Event("input", { bubbles: true }));
+				el.dispatchEvent(new Event("change", { bubbles: true }));
+			}
 		}
+		const check = [...inputs].some(el => el.type === "checkbox" && !(preview.get(el) ?? el.checked));
+		for (const el of inputs) {
+			if (!el.isConnected || el.matches(":disabled"))
+				continue;
+			if (!preview.has(el)) {
+				let original = el.type === "checkbox" ? el.checked : (el.checked ? el : null);
+				if (el.type === "radio" && !el.checked && el.name) {
+					const peers = el.getRootNode().querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]:checked`);
+					original = [...peers].find(peer => peer.form === el.form);
+				}
+				preview.set(el, original);
+			}
+			clickControl(el, el.type === "checkbox" ? check : true);
+		}
+	}
+
+	function clickControl(input, checked) {
+		if (!input.isConnected || input.matches(":disabled") || input.checked === checked)
+			return;
+		// Styled controls can be hidden or only a pixel wide; send the press to their visible label.
+		const target = isRendered(input, true) && hasArea(input)
+			? input
+			: [...(input.labels ?? [])].find(l => isRendered(l, false) && hasArea(l)) ?? input;
+		const r = target.getBoundingClientRect();
+		const win = target.ownerDocument.defaultView;
+		const init = {
+			bubbles: true,
+			cancelable: true,
+			composed: true,
+			view: win,
+			button: 0,
+			clientX: r.left + r.width / 2,
+			clientY: r.top + r.height / 2
+		};
+		const Pointer = win.PointerEvent ?? win.MouseEvent;
+		target.dispatchEvent(new Pointer("pointerdown", { ...init, buttons: 1, pointerType: "mouse", isPrimary: true }));
+		target.dispatchEvent(new win.MouseEvent("mousedown", { ...init, buttons: 1 }));
+		target.dispatchEvent(new Pointer("pointerup", { ...init, pointerType: "mouse", isPrimary: true }));
+		target.dispatchEvent(new win.MouseEvent("mouseup", init));
+		target.click();
+		// Some pages swallow label clicks instead of forwarding them to the control.
+		if (input.checked !== checked && input.isConnected && !input.matches(":disabled"))
+			input.click();
+	}
+
+	function hasArea(el) {
+		const r = el.getBoundingClientRect();
+		return r.width > 2 && r.height > 2;
 	}
 
 	function endBox(e) {
@@ -908,6 +987,7 @@
 			state.rect = null;
 			state.phase = "between";
 			state.selected = state.committed;
+			previewControls(state.selected);
 			overlay.render();
 		} else {
 			complete(e.clientX, e.clientY);
@@ -964,7 +1044,7 @@
 			return;
 		const step = Math.max(1, settings.scrollSpeed) * 2;
 		window.scrollBy(scrollDir.x * step, scrollDir.y * step);
-		scheduleRender();
+		updateDrawing();
 		scrollFrame = requestAnimationFrame(autoScrollStep);
 	}
 
@@ -1040,7 +1120,7 @@
 	}
 
 	async function manageLinks(links, key, op, copyFormat) {
-		let items = links.map(l => ({ href: l.href, text: l.text }));
+		let items = links.slice();
 
 		if (settings.blockSameLinks) {
 			const seen = new Set();
@@ -1064,7 +1144,8 @@
 
 		op = op ?? settings["operation" + key];
 
-		if (settings.skipVisitedLinks && (op === OP.TABS || op === OP.WINDOWS || op === OP.TABS_IN_WINDOW))
+		const opening = op === OP.TABS || op === OP.WINDOWS || op === OP.TABS_IN_WINDOW;
+		if (settings.skipVisitedLinks && opening)
 			items = await skipVisited(items);
 
 		if (items.length > settings.maxLinks && op !== OP.COPY && op !== OP.BOOKMARKS) {
@@ -1090,6 +1171,17 @@
 
 		const openable = items.filter(l => OPENABLE.test(l.href));
 		const urls = openable.map(l => l.href);
+
+		if (opening) {
+			for (const { href, el } of items) {
+				if (OPENABLE.test(href) || !el.isConnected || linkHref(el) !== href)
+					continue;
+				if (typeof el.click === "function")
+					el.click();
+				else // SVG anchors do not implement HTMLElement.click().
+					el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true, composed: true }));
+			}
+		}
 
 		switch (op) {
 			case OP.TABS:
@@ -1215,7 +1307,7 @@
 		}
 
 		// Idle: decide whether to start a new selection.
-		if (!settings.activated)
+		if (!enabledHere())
 			return;
 		const key = BUTTON_KEYS[e.button];
 		if (!key || Number(settings["operation" + key]) === OP.NONE)
@@ -1261,7 +1353,7 @@
 				}
 				getSelection()?.removeAllRanges();
 			}
-			scheduleRender();
+			updateDrawing();
 			updateAutoScroll();
 		}
 	}
@@ -1282,9 +1374,8 @@
 			state.suppressContextMenu = false;
 			return;
 		}
-		// On macOS and Linux the context menu opens on mousedown; give up the selection so it works normally.
-		if (state.phase === "drawing" && state.button === 2)
-			reset();
+		// Firefox can send contextmenu immediately after mousedown. Allow an ordinary context menu,
+		// but keep tracking the button in case mousemove follows before mouseup.
 	}
 
 	function onClick(e) {
@@ -1331,7 +1422,7 @@
 		if (state.phase !== "idle") {
 			overlay.syncScroll();
 			if (state.phase === "drawing")
-				scheduleRender();
+				updateDrawing();
 		}
 	}
 

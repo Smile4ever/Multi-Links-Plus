@@ -149,6 +149,9 @@
 	"pref_link_instructions": {
 		"message": "Multi Links Plus Instructions"
 	},
+	"pref_instructions_invitation": {
+		"message": "Want to learn how to select links and use shortcuts? Read the guide:"
+	},
 	"pref_icon_instructions": {
 		"message": "Instructions"
 	},
@@ -188,10 +191,10 @@
 		"message": "Open, copy, bookmark or download multiple links at once by drawing a box around them."
 	},
 	"action_title_on": {
-		"message": "Multi Links Plus is enabled (click to disable)"
+		"message": "Multi Links Plus – open options"
 	},
 	"action_title_off": {
-		"message": "Multi Links Plus is disabled (click to enable)"
+		"message": "Multi Links Plus is disabled – open options"
 	},
 	"selection_status_controls": {
 		"message": "$COUNT$ checkboxes / radio buttons",
@@ -278,6 +281,24 @@
 	"pref_selection_preview": {
 		"message": "Preview"
 	},
+	"menu_disable_domain": {
+		"message": "Disable on this domain"
+	},
+	"pref_confirm_disable": {
+		"message": "Disable Multi Links Plus on all websites? If browser sync is on, this also applies to your other devices.\n\nTo disable it on just one website, cancel and right-click the extension icon on that site. Choose “Disable on this domain”."
+	},
+	"pref_disabled_warning": {
+		"message": "Multi Links Plus is disabled on all websites. Check “Enable Multi Links Plus” to select links again."
+	},
+	"pref_activated": {
+		"message": "Enable Multi Links Plus"
+	},
+	"pref_disabled_domains": {
+		"message": "Disabled domains"
+	},
+	"pref_enable_domain": {
+		"message": "Re-enable"
+	},
 	"menu_options": {
 		"message": "Options"
 	},
@@ -288,7 +309,7 @@
 		"message": "Multi Links Plus test page"
 	},
 	"test_page_disabled": {
-		"message": "Multi Links Plus is disabled. Click its toolbar button to enable it."
+		"message": "Multi Links Plus is disabled. Open the options to enable it again."
 	},
 	"test_page_how": {
 		"message": "How it works"

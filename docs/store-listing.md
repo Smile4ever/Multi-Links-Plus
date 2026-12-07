@@ -47,7 +47,7 @@ Multi Links Plus opens, copies, bookmarks or downloads multiple links at once: h
 - **Smart selection**: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
 - Every mouse button (right, middle, left) can have its own action, colors and styles.
 - A maximum number of links with a confirmation, sorting, reversing the order, a delay between links and more.
-- Click the toolbar button to enable or disable Multi Links Plus. Right-click it for the options and a test page to try it.
+- Click the toolbar button for options. Right-click it to disable selection on the current domain. The exception syncs with your preferences.
 
 **Privacy**
 
@@ -83,7 +83,7 @@ FEATURES
 • Smart selection: on Google, Bing, Yahoo and DuckDuckGo only the search results are selected.
 • Every mouse button (right, middle, left) can have its own action, colors and styles.
 • A maximum number of links with a confirmation, sorting, reversing the order, a delay between links and more.
-• Click the toolbar button to enable or disable Multi Links Plus. Right-click it for the options and a test page to try it.
+• Click the toolbar button for options. Right-click it to disable selection on the current domain. The exception syncs with your preferences.
 
 PRIVACY
 Multi Links Plus doesn't collect or send any data. It needs access to all websites to draw the box and find the links in a page. With sync enabled, the browser stores your preferences with your Google or Microsoft account.
@@ -113,7 +113,8 @@ Permission justifications:
 | `storage` | Stores the preferences (synced with the browser account when sync is on). |
 | `bookmarks` | "Add to bookmarks" creates a folder with the selected links and lists the folders to choose from. |
 | `downloads` | "Download links" downloads the selected links. |
-| `contextMenus` | The menu of the toolbar button: options, test page, instructions and donate. |
+| `activeTab` | Reads the current tab's hostname when you choose “Disable on this domain”. |
+| `contextMenus` | Adds “Disable on this domain”, options, test page, instructions and donate to the toolbar button's menu. |
 | `clipboardWrite` | "Copy to clipboard" copies the selected links. |
 | `history` (optional) | Only requested when the user turns on "Only open links that haven't been visited yet": checks which selected links are in the browsing history, so those can be skipped. The history is not stored or sent anywhere. |
 

@@ -149,6 +149,9 @@
 	"pref_link_instructions": {
 		"message": "Multi Links Plus 操作指南"
 	},
+	"pref_instructions_invitation": {
+		"message": "想了解如何选择链接和使用快捷键？请阅读："
+	},
 	"pref_icon_instructions": {
 		"message": "操作指南"
 	},
@@ -188,10 +191,10 @@
 		"message": "框选多个链接，一次性打开、复制、添加书签或下载。"
 	},
 	"action_title_on": {
-		"message": "Multi Links Plus 已启用（点击以停用）"
+		"message": "Multi Links Plus（点击打开选项）"
 	},
 	"action_title_off": {
-		"message": "Multi Links Plus 已停用（点击以启用）"
+		"message": "Multi Links Plus 已停用（点击打开选项）"
 	},
 	"selection_status_controls": {
 		"message": "$COUNT$ 个复选框/单选按钮",
@@ -278,6 +281,24 @@
 	"pref_selection_preview": {
 		"message": "预览"
 	},
+	"menu_disable_domain": {
+		"message": "在此域名下停用"
+	},
+	"pref_confirm_disable": {
+		"message": "要在所有网站上停用 Multi Links Plus 吗？如果已开启浏览器同步，此设置也会应用到其他设备。\n\n如果只想在一个网站上停用，请取消，然后在该网站上右键点击扩展图标，选择“在此域名下停用”。"
+	},
+	"pref_disabled_warning": {
+		"message": "Multi Links Plus 已在所有网站上停用。勾选“启用 Multi Links Plus”即可重新选择链接。"
+	},
+	"pref_activated": {
+		"message": "启用 Multi Links Plus"
+	},
+	"pref_disabled_domains": {
+		"message": "已停用的域名"
+	},
+	"pref_enable_domain": {
+		"message": "重新启用"
+	},
 	"menu_options": {
 		"message": "选项"
 	},
@@ -288,7 +309,7 @@
 		"message": "Multi Links Plus 测试页面"
 	},
 	"test_page_disabled": {
-		"message": "Multi Links Plus 已停用。点击其工具栏按钮即可启用。"
+		"message": "Multi Links Plus 已停用。打开选项即可重新启用。"
 	},
 	"test_page_how": {
 		"message": "使用方法"

@@ -32,6 +32,7 @@
 
 	const DEFAULTS = {
 		activated: true,
+		disabledDomains: [],
 
 		// General
 		smartSelection: true,
@@ -52,7 +53,7 @@
 		// Advanced
 		alwaysCopy: false,
 		alwaysCopyFormat: COPY.URLS_TITLES,
-		blockSameLinks: false,
+		blockSameLinks: true,
 		// Needs the optional "history" permission, which the options page requests when this is turned on.
 		skipVisitedLinks: false,
 		reverseOrder: false,

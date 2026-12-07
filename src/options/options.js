@@ -89,6 +89,12 @@
 	}
 
 	function render() {
+		const domains = document.getElementById("disabled-domain");
+		const selected = domains.value;
+		domains.replaceChildren(...settings.disabledDomains.map(domain => new Option(domain, domain)));
+		if (settings.disabledDomains.includes(selected))
+			domains.value = selected;
+		document.getElementById("domain-exceptions").hidden = !domains.length;
 		for (const el of document.querySelectorAll("[data-setting]")) {
 			const key = el.dataset.setting;
 			// Without the permission the option has no effect, so show it as off.
@@ -98,6 +104,7 @@
 	}
 
 	function updateDependents() {
+		document.getElementById("disabled-warning").hidden = settings.activated;
 		for (const el of document.querySelectorAll("[data-enabled-by]"))
 			el.disabled = !settings[el.dataset.enabledBy];
 		for (const el of document.querySelectorAll("[data-disabled-by]"))
@@ -134,6 +141,10 @@
 			return;
 		const key = el.dataset.setting;
 		const value = readControl(el);
+		if (key === "activated" && !value && !window.confirm(msg("pref_confirm_disable"))) {
+			writeControl(el, settings.activated);
+			return;
+		}
 		if (key === "skipVisitedLinks") {
 			if (value) {
 				// Must be requested while handling the user's click, so before any other await.
@@ -177,6 +188,13 @@
 		api.permissions.onRemoved.addListener(onPermissions);
 
 		document.querySelector("main").addEventListener("change", onChange);
+
+		document.getElementById("enable-domain").addEventListener("click", async () => {
+			const domain = document.getElementById("disabled-domain").value;
+			const { disabledDomains } = await api.storage.sync.get({ disabledDomains: [] });
+			await MLP.saveSettings({ disabledDomains: disabledDomains.filter(d => d !== domain) });
+			showStatus(msg("pref_saved"));
+		});
 
 		document.getElementById("reset").addEventListener("click", async () => {
 			await MLP.resetSettings();

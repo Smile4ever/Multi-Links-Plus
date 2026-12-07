@@ -50,12 +50,32 @@ a {
 	color: var(--accent);
 }
 
+.guide-invitation {
+	margin: 0 0 16px;
+	padding: 12px 16px;
+	border-inline-start: 4px solid var(--accent);
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+
+.guide-invitation a {
+	font-weight: 700;
+	text-underline-offset: 0.15em;
+}
+
 section {
 	margin-bottom: 16px;
 	padding: 4px 20px 16px;
 	background: var(--panel);
 	border: 1px solid var(--border);
 	border-radius: 8px;
+}
+
+#disabled-warning {
+	padding: 8px 12px;
+	border-inline-start: 4px solid #bf8700;
+	background: color-mix(in srgb, #bf8700 15%, var(--bg));
+	font-weight: 600;
 }
 
 h2 {

@@ -149,6 +149,9 @@
 	"pref_link_instructions": {
 		"message": "Multi Links Plus instructies"
 	},
+	"pref_instructions_invitation": {
+		"message": "Wil je weten hoe je links selecteert en sneltoetsen gebruikt? Lees de handleiding:"
+	},
 	"pref_icon_instructions": {
 		"message": "Instructies"
 	},
@@ -188,10 +191,10 @@
 		"message": "Open, kopieer, bookmark of download meerdere links tegelijk door er een kader rond te tekenen."
 	},
 	"action_title_on": {
-		"message": "Multi Links Plus is ingeschakeld (klik om uit te schakelen)"
+		"message": "Multi Links Plus – opties openen"
 	},
 	"action_title_off": {
-		"message": "Multi Links Plus is uitgeschakeld (klik om in te schakelen)"
+		"message": "Multi Links Plus is uitgeschakeld – opties openen"
 	},
 	"selection_status_controls": {
 		"message": "$COUNT$ selectievakjes / keuzerondjes",
@@ -278,6 +281,24 @@
 	"pref_selection_preview": {
 		"message": "Voorbeeld"
 	},
+	"menu_disable_domain": {
+		"message": "Uitschakelen op dit domein"
+	},
+	"pref_confirm_disable": {
+		"message": "Multi Links Plus uitschakelen op alle websites? Als browsersynchronisatie aanstaat, geldt dit ook op je andere apparaten.\n\nWil je alleen deze website uitsluiten? Kies dan Annuleren en rechtsklik op het extensie-icoon op die website. Kies daar ‘Uitschakelen op dit domein’."
+	},
+	"pref_disabled_warning": {
+		"message": "Multi Links Plus is uitgeschakeld op alle websites. Vink ‘Multi Links Plus inschakelen’ aan om weer links te kunnen selecteren."
+	},
+	"pref_activated": {
+		"message": "Multi Links Plus inschakelen"
+	},
+	"pref_disabled_domains": {
+		"message": "Uitgeschakelde domeinen"
+	},
+	"pref_enable_domain": {
+		"message": "Opnieuw inschakelen"
+	},
 	"menu_options": {
 		"message": "Opties"
 	},
@@ -288,7 +309,7 @@
 		"message": "Multi Links Plus testpagina"
 	},
 	"test_page_disabled": {
-		"message": "Multi Links Plus is uitgeschakeld. Klik op de knop in de werkbalk om het in te schakelen."
+		"message": "Multi Links Plus is uitgeschakeld. Open de opties om de extensie weer in te schakelen."
 	},
 	"test_page_how": {
 		"message": "Hoe het werkt"
