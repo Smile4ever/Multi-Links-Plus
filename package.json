@@ -1,6 +1,6 @@
 {
 	"name": "multi-links-plus",
-	"version": "4.2.0",
+	"version": "4.2.1",
 	"private": true,
 	"license": "GPL-3.0-or-later",
 	"description": "Open, copy, bookmark or download multiple links at once by drawing a box around them.",

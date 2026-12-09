@@ -351,6 +351,12 @@
 	"test_page_controls": {
 		"message": "Checkboxes and radio buttons"
 	},
+	"test_page_custom_controls": {
+		"message": "Checkboxes and radio buttons without an input"
+	},
+	"test_page_none": {
+		"message": "None of these"
+	},
 	"test_page_text": {
 		"message": "Links in text"
 	},

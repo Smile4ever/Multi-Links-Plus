@@ -32,6 +32,46 @@
 		}
 	}
 
+	// Controls without an input keep their own state, the way the pages that use them do.
+	function toggleAria(el) {
+		if (el.getAttribute("role") === "radio") {
+			for (const peer of el.closest("[role=radiogroup]").querySelectorAll("[role=radio]"))
+				peer.setAttribute("aria-checked", String(peer === el));
+		} else {
+			el.setAttribute("aria-checked", String(el.getAttribute("aria-checked") !== "true"));
+		}
+	}
+
+	function toggleAnswer(answer) {
+		const box = answer.lastElementChild;
+		const on = !box.classList.contains("active");
+		// "None of these" clears the other answers, and any answer clears "None of these".
+		for (const other of answer.parentElement.children) {
+			if (other !== answer && (answer.classList.contains("none") || other.classList.contains("none")))
+				other.lastElementChild.classList.remove("active");
+		}
+		box.classList.toggle("active", on);
+	}
+
+	document.addEventListener("click", e => {
+		const aria = e.target.closest("[role=checkbox], [role=radio]");
+		const answer = e.target.closest(".survey .answer");
+		const label = e.target.closest(".beside label");
+		if (aria)
+			toggleAria(aria);
+		else if (answer)
+			toggleAnswer(answer);
+		else if (label)
+			label.previousElementSibling.click();
+	});
+	document.addEventListener("keydown", e => {
+		const aria = e.target.closest?.("[role=checkbox], [role=radio]");
+		if (aria && e.key === " ") {
+			e.preventDefault();
+			toggleAria(aria);
+		}
+	});
+
 	document.documentElement.lang = api.i18n.getUILanguage();
 	document.title = msg("test_page_title");
 	for (const el of document.querySelectorAll("[data-i18n]"))

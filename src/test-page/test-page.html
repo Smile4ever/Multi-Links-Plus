@@ -98,6 +98,37 @@
 				<tr><th>C</th><td><input type="radio" name="c" id="c1"><label for="c1"></label></td><td><input type="radio" name="c" id="c2"><label for="c2"></label></td><td><input type="radio" name="c" id="c3"><label for="c3"></label></td><td><input type="radio" name="c" id="c4"><label for="c4"></label></td><td><input type="radio" name="c" id="c5"><label for="c5"></label></td></tr>
 			</table>
 		</div>
+		<h3 data-i18n="test_page_custom_controls"></h3>
+		<div class="columns">
+			<!-- ARIA widgets: no input at all, the state is aria-checked. -->
+			<div>
+				<div class="aria-checks" role="group">
+					<div role="checkbox" aria-checked="false" tabindex="0">Antwerp</div>
+					<div role="checkbox" aria-checked="false" tabindex="0">Bruges</div>
+					<div role="checkbox" aria-checked="false" tabindex="0">Ghent</div>
+				</div>
+				<div class="aria-radios" role="radiogroup">
+					<div role="radio" aria-checked="false" tabindex="0">1</div>
+					<div role="radio" aria-checked="false" tabindex="0">2</div>
+					<div role="radio" aria-checked="false" tabindex="0">3</div>
+					<div role="radio" aria-checked="false" tabindex="0">4</div>
+				</div>
+			</div>
+			<!-- Survey answers: a clickable row with an empty box element, checked by the class "active". The last
+			     answer is a radio that clears the others. -->
+			<div class="survey">
+				<div class="answer"><div class="answer-text">Leuven</div><div class="answer-checkbox"></div></div>
+				<div class="answer"><div class="answer-text">Mechelen</div><div class="answer-checkbox"></div></div>
+				<div class="answer"><div class="answer-text">Namur</div><div class="answer-checkbox"></div></div>
+				<div class="answer none"><div class="answer-text" data-i18n="test_page_none"></div><div class="answer-radio"></div></div>
+			</div>
+			<!-- The icon is drawn in a label next to the hidden input, without a for attribute linking them. -->
+			<table class="grid beside">
+				<tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+				<tr><th>D</th><td><input type="radio" name="d"><label><i></i></label></td><td><input type="radio" name="d"><label><i></i></label></td><td><input type="radio" name="d"><label><i></i></label></td><td><input type="radio" name="d"><label><i></i></label></td><td><input type="radio" name="d"><label><i></i></label></td></tr>
+				<tr><th>E</th><td><input type="checkbox"><label><i></i></label></td><td><input type="checkbox"><label><i></i></label></td><td><input type="checkbox"><label><i></i></label></td><td><input type="checkbox"><label><i></i></label></td><td><input type="checkbox"><label><i></i></label></td></tr>
+			</table>
+		</div>
 	</section>
 
 	<script src="/src/shared/settings.js"></script>

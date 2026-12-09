@@ -356,7 +356,117 @@
 		return label || input.getAttribute("aria-label") || input.value || "";
 	}
 
+	// Controls built without an <input>: ARIA checkboxes and radios, and survey answers whose box is an empty
+	// element named after it (e.g. <div class="MultiResponseCheckboxButton active">) inside a clickable row.
+	const PSEUDO_ROLE_SELECTOR = "[role=checkbox], [role=radio], [role=switch], [role=menuitemcheckbox], [role=menuitemradio]";
+	const PSEUDO_CLASS_SELECTOR = "[class*=checkbox i], [class*=radio i]";
+	const PSEUDO_CLASS = /check-?box|radio/i;
+	const PSEUDO_CHECKED_CLASS = /^(?:is-?)?(?:active|checked|selected|on)$|[-_](?:active|checked|selected)$/i;
+	const FORM_FIELD_SELECTOR = "input:not([type=hidden]), select, textarea, button, a[href]";
+	const pseudoRows = new WeakMap();
+
+	function isPseudoControl(el) {
+		if (el.localName === "input" || el.closest("label"))
+			return false;
+		if (el.matches(PSEUDO_ROLE_SELECTOR))
+			return !el.querySelector(CONTROL_SELECTOR);
+		// A styled box drawn for a real input is handled through that input.
+		if (![...el.classList].some(c => PSEUDO_CLASS.test(c)) || el.closest(PSEUDO_ROLE_SELECTOR) ||
+			el.children.length || el.textContent.trim() || el.parentElement?.querySelector(CONTROL_SELECTOR))
+			return false;
+		return isRendered(el, false) && hasArea(el);
+	}
+
+	function isPseudo(el) {
+		return el.localName !== "input";
+	}
+
+	function controlKind(el) {
+		if (!isPseudo(el))
+			return el.type;
+		const role = el.getAttribute("role");
+		return (role ? /radio/i.test(role) : /radio/i.test(el.className)) ? "radio" : "checkbox";
+	}
+
+	function isChecked(el) {
+		if (!isPseudo(el))
+			return el.checked;
+		if (el.hasAttribute("aria-checked"))
+			return el.getAttribute("aria-checked") === "true";
+		if (el.hasAttribute("aria-pressed"))
+			return el.getAttribute("aria-pressed") === "true";
+		return [...el.classList].some(c => PSEUDO_CHECKED_CLASS.test(c));
+	}
+
+	function isDisabled(el) {
+		if (!isPseudo(el))
+			return el.matches(":disabled");
+		return !!el.closest("[aria-disabled=true]") || [...el.classList].some(c => /disabled/i.test(c));
+	}
+
+	// The radios that exclude each other: a named input group, or the radios sharing a radiogroup or a list.
+	function radioGroup(el) {
+		if (controlKind(el) !== "radio")
+			return null;
+		if (!isPseudo(el))
+			return el.name ? { scope: el.form ?? el.getRootNode(), name: el.name } : null;
+		const scope = el.closest("[role=radiogroup]") ?? (pseudoRows.get(el) ?? el).parentElement;
+		return scope ? { scope, name: "" } : null;
+	}
+
+	function checkedPeer(el) {
+		const group = radioGroup(el);
+		if (!group)
+			return null;
+		if (!isPseudo(el)) {
+			const peers = el.getRootNode().querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]:checked`);
+			return [...peers].find(peer => peer.form === el.form) ?? null;
+		}
+		return [...group.scope.querySelectorAll(`${PSEUDO_ROLE_SELECTOR}, ${PSEUDO_CLASS_SELECTOR}`)]
+			.find(peer => peer !== el && isPseudoControl(peer) && controlKind(peer) === "radio" && isChecked(peer)) ?? null;
+	}
+
+	// The answer row around a textless pseudo control: the largest ancestor that holds no other control or field.
+	function pseudoRow(el, counts) {
+		let row = null;
+		for (let p = el.parentElement, depth = 0; p && depth < 4; p = p.parentElement, depth++) {
+			if (p === p.ownerDocument.body || counts.get(p) !== 1 || p.querySelector(FORM_FIELD_SELECTOR) ||
+				p.textContent.length > 300)
+				break;
+			row = p;
+		}
+		return row;
+	}
+
+	function collectPseudoControls(doc, offset, frameClip, cache, out) {
+		const found = [...doc.querySelectorAll(`${PSEUDO_ROLE_SELECTOR}, ${PSEUDO_CLASS_SELECTOR}`)].filter(isPseudoControl);
+		const counts = new Map();
+		for (const el of found)
+			for (let p = el.parentElement; p; p = p.parentElement)
+				counts.set(p, (counts.get(p) ?? 0) + 1);
+		for (const el of found) {
+			if (isDisabled(el) || !isRendered(el, false))
+				continue;
+			const markRects = toDocRects(el, offset, frameClip, cache);
+			if (!markRects.length)
+				continue;
+			const row = el.textContent.trim() ? null : pseudoRow(el, counts);
+			if (row)
+				pseudoRows.set(el, row);
+			const rowRect = row ? toDocRects(row, offset, frameClip, cache)[0] ?? null : null;
+			const box = markRects.reduce((u, r) => ({
+				left: Math.min(u.left, r.left),
+				top: Math.min(u.top, r.top),
+				right: Math.max(u.right, r.right),
+				bottom: Math.max(u.bottom, r.bottom)
+			}));
+			const text = el.getAttribute("aria-label") || (row ?? el).textContent.replace(/\s+/g, " ").trim();
+			out.push({ href: null, text, rects: markRects, markRects, box, row: rowRect, smart: false, control: true, el });
+		}
+	}
+
 	function collectControls(doc, offset, frameClip, cache, out) {
+		collectPseudoControls(doc, offset, frameClip, cache, out);
 		for (const input of doc.querySelectorAll(CONTROL_SELECTOR)) {
 			if (input.matches(":disabled"))
 				continue;
@@ -489,16 +599,15 @@
 	function onePerRadioGroup(indices) {
 		const groups = new Map();
 		return indices.sort((a, b) => a - b).filter(i => {
-			const input = state.links[i].el;
-			if (input.type !== "radio" || !input.name)
+			const group = radioGroup(state.links[i].el);
+			if (!group)
 				return true;
-			const scope = input.form ?? input.getRootNode();
-			if (!groups.has(scope))
-				groups.set(scope, new Set());
-			const names = groups.get(scope);
-			if (names.has(input.name))
+			if (!groups.has(group.scope))
+				groups.set(group.scope, new Set());
+			const names = groups.get(group.scope);
+			if (names.has(group.name))
 				return false;
-			names.add(input.name);
+			names.add(group.name);
 			return true;
 		});
 	}
@@ -918,48 +1027,66 @@
 	function previewControls(indices) {
 		const preview = state.controlPreview;
 		const hits = [...indices].filter(i => state.links[i].control);
-		const inputs = new Set(onePerRadioGroup(hits).map(i => state.links[i].el));
+		const chosen = onePerRadioGroup(hits).map(i => state.links[i].el);
+		// A "none of these" radio drawn among checkboxes clears them, so it only counts on its own.
+		const boxes = chosen.filter(el => controlKind(el) === "checkbox");
+		const inputs = new Set(chosen.filter(el => !isPseudo(el) || controlKind(el) !== "radio" ||
+			!boxes.some(box => radioGroup(el)?.scope.contains(box))));
 		for (const [el, original] of preview) {
 			if (inputs.has(el))
 				continue;
 			preview.delete(el);
-			if (el.type === "checkbox") {
+			if (controlKind(el) === "checkbox") {
 				clickControl(el, original);
-			} else if (original?.isConnected && !original.checked) {
-				if (original.matches(":disabled"))
+			} else if (original?.isConnected && !isChecked(original)) {
+				if (!isPseudo(original) && original.matches(":disabled"))
 					original.checked = true;
 				else
 					clickControl(original, true);
-			} else if (!original && el.isConnected && el.checked) {
-				// An initially unanswered radio group cannot be cleared with click().
-				el.checked = false;
-				el.dispatchEvent(new Event("input", { bubbles: true }));
-				el.dispatchEvent(new Event("change", { bubbles: true }));
+			} else if (!original && el.isConnected && isChecked(el)) {
+				if (isPseudo(el)) {
+					// Survey radios usually toggle off; ARIA radios do not, so clear their state like an input's.
+					clickControl(el, false);
+					if (isChecked(el) && el.hasAttribute("aria-checked"))
+						el.setAttribute("aria-checked", "false");
+				} else {
+					// An initially unanswered radio group cannot be cleared with click().
+					el.checked = false;
+					el.dispatchEvent(new Event("input", { bubbles: true }));
+					el.dispatchEvent(new Event("change", { bubbles: true }));
+				}
 			}
 		}
-		const check = [...inputs].some(el => el.type === "checkbox" && !(preview.get(el) ?? el.checked));
+		const check = [...inputs].some(el => controlKind(el) === "checkbox" && !(preview.get(el) ?? isChecked(el)));
 		for (const el of inputs) {
-			if (!el.isConnected || el.matches(":disabled"))
+			if (!el.isConnected || isDisabled(el))
 				continue;
 			if (!preview.has(el)) {
-				let original = el.type === "checkbox" ? el.checked : (el.checked ? el : null);
-				if (el.type === "radio" && !el.checked && el.name) {
-					const peers = el.getRootNode().querySelectorAll(`input[type=radio][name="${CSS.escape(el.name)}"]:checked`);
-					original = [...peers].find(peer => peer.form === el.form);
-				}
-				preview.set(el, original);
+				const radio = controlKind(el) === "radio";
+				preview.set(el, !radio ? isChecked(el) : isChecked(el) ? el : checkedPeer(el));
 			}
-			clickControl(el, el.type === "checkbox" ? check : true);
+			clickControl(el, controlKind(el) === "checkbox" ? check : true);
 		}
 	}
 
 	function clickControl(input, checked) {
-		if (!input.isConnected || input.matches(":disabled") || input.checked === checked)
+		if (!input.isConnected || isDisabled(input) || isChecked(input) === checked)
 			return;
+		if (isPseudo(input)) {
+			pressElement(input);
+			return;
+		}
 		// Styled controls can be hidden or only a pixel wide; send the press to their visible label.
 		const target = adjacentIndicator(input) ?? (isRendered(input, true) && hasArea(input)
 			? input
 			: [...(input.labels ?? [])].find(l => isRendered(l, false) && hasArea(l)) ?? input);
+		pressElement(target);
+		// Some pages swallow label clicks instead of forwarding them to the control.
+		if (input.checked !== checked && input.isConnected && !input.matches(":disabled"))
+			input.click();
+	}
+
+	function pressElement(target) {
 		const r = target.getBoundingClientRect();
 		const win = target.ownerDocument.defaultView;
 		const init = {
@@ -977,9 +1104,6 @@
 		target.dispatchEvent(new Pointer("pointerup", { ...init, pointerType: "mouse", isPrimary: true }));
 		target.dispatchEvent(new win.MouseEvent("mouseup", init));
 		target.click();
-		// Some pages swallow label clicks instead of forwarding them to the control.
-		if (input.checked !== checked && input.isConnected && !input.matches(":disabled"))
-			input.click();
 	}
 
 	function hasArea(el) {

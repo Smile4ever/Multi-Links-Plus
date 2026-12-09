@@ -351,6 +351,12 @@
 	"test_page_controls": {
 		"message": "复选框和单选按钮"
 	},
+	"test_page_custom_controls": {
+		"message": "没有输入框的复选框和单选按钮"
+	},
+	"test_page_none": {
+		"message": "以上都不是"
+	},
 	"test_page_text": {
 		"message": "文本中的链接"
 	},

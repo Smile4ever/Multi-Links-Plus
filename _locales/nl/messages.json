@@ -351,6 +351,12 @@
 	"test_page_controls": {
 		"message": "Selectievakjes en keuzerondjes"
 	},
+	"test_page_custom_controls": {
+		"message": "Selectievakjes en keuzerondjes zonder invoerveld"
+	},
+	"test_page_none": {
+		"message": "Geen van deze"
+	},
 	"test_page_text": {
 		"message": "Links in tekst"
 	},

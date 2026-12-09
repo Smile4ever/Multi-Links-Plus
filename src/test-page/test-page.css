@@ -118,3 +118,117 @@ h3 {
 	border-color: #0969da;
 	background: radial-gradient(#0969da 45%, transparent 50%);
 }
+/* Controls without an input: ARIA widgets and survey answers that keep their own state. */
+.aria-checks [role=checkbox],
+.aria-radios [role=radio] {
+	position: relative;
+	margin: 4px 0;
+	padding-left: 28px;
+	line-height: 20px;
+	cursor: pointer;
+}
+
+.aria-radios {
+	display: flex;
+	gap: 16px;
+	margin-top: 8px;
+}
+
+.aria-checks [role=checkbox]::before,
+.aria-radios [role=radio]::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 1px;
+	width: 18px;
+	height: 18px;
+	border: 2px solid #8c959f;
+	border-radius: 3px;
+	box-sizing: border-box;
+}
+
+.aria-radios [role=radio]::before {
+	border-radius: 50%;
+}
+
+.aria-checks [aria-checked=true]::before {
+	border-color: #0969da;
+	background: #0969da;
+}
+
+.aria-radios [aria-checked=true]::before {
+	border-color: #0969da;
+	background: radial-gradient(#0969da 45%, transparent 50%);
+}
+
+.survey .answer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 4px 0;
+	padding: 4px 8px;
+	border: 1px solid #8c959f;
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.survey .answer:has(.active) {
+	border-color: #0969da;
+}
+
+.answer-checkbox,
+.answer-radio {
+	flex: 0 0 18px;
+	height: 18px;
+	border: 2px solid #8c959f;
+	border-radius: 3px;
+	box-sizing: border-box;
+}
+
+.answer-radio {
+	border-radius: 50%;
+}
+
+.answer-checkbox.active {
+	border-color: #0969da;
+	background: #0969da;
+}
+
+.answer-radio.active {
+	border-color: #0969da;
+	background: radial-gradient(#0969da 45%, transparent 50%);
+}
+
+.grid.beside label {
+	width: auto;
+	height: auto;
+	border: 0;
+	border-radius: 0;
+}
+
+.grid.beside i {
+	display: block;
+	width: 18px;
+	height: 18px;
+	border: 2px solid #8c959f;
+	border-radius: 50%;
+	box-sizing: border-box;
+}
+
+.grid.beside input[type=checkbox] + label i {
+	border-radius: 3px;
+}
+
+.grid.beside input:checked + label {
+	background: none;
+}
+
+.grid.beside input[type=radio]:checked + label i {
+	border-color: #0969da;
+	background: radial-gradient(#0969da 45%, transparent 50%);
+}
+
+.grid.beside input[type=checkbox]:checked + label i {
+	border-color: #0969da;
+	background: #0969da;
+}

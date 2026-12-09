@@ -1,6 +1,8 @@
-Unreleased
-==========
+4.2.1 (2026-12-09)
+==================
 * Drag selection now recognizes checkboxes and radio buttons in survey grids that draw the visible icon in a separate label next to the input
+* Drag selection now recognizes checkboxes and radio buttons built without an input: ARIA checkboxes and radios, and survey answers whose box is a styled element (e.g. `MultiResponseCheckboxButton`). A "none of these" radio in a list of checkboxes is only checked when the box holds no checkbox from that list
+* The test page has examples of these controls: ARIA checkboxes and radios, survey answers with a "None of these" option, and a grid that draws its icons in labels next to the inputs
 
 4.2.0 (2026-12-07)
 ==================
