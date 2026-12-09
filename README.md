@@ -5,6 +5,16 @@ Works in Firefox, Chrome and Edge.
 
 ![Drawing a box around links selects them](docs/screenshots/selection.png)
 
+## Install
+
+- **Firefox**: [Multi Links Plus on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/multi-links-plus/)
+- **Chrome**: Chrome Web Store (coming soon)
+- **Edge**: Microsoft Edge Add-ons (coming soon)
+
+<!-- Once published, replace "(coming soon)" with the store links:
+     Chrome: [Multi Links Plus in the Chrome Web Store](https://chromewebstore.google.com/detail/multi-links-plus/<extension id>)
+     Edge:   [Multi Links Plus on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/multi-links-plus/<product id>) -->
+
 ## How it works
 
 1. Hold the **right mouse button** and drag a box over the links you want.
