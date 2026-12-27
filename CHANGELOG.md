@@ -1,3 +1,7 @@
+4.2.2 (2026-12-27)
+==================
+* The boxes for the mouse buttons on the options page no longer overlap when an option in a list is long, such as in Dutch
+
 4.2.1 (2026-12-09)
 ==================
 * Drag selection now recognizes checkboxes and radio buttons in survey grids that draw the visible icon in a separate label next to the input
